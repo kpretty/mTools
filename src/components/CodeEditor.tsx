@@ -4,7 +4,12 @@ import {
   useImperativeHandle,
   useRef,
 } from "react";
-import { EditorState, StateEffect, StateField } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  StateEffect,
+  StateField,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -20,6 +25,7 @@ import {
   history,
   historyKeymap,
   indentWithTab,
+  undo,
 } from "@codemirror/commands";
 import {
   HighlightStyle,
@@ -39,6 +45,7 @@ export interface CodeEditorHandle {
   foldAll: () => void;
   unfoldAll: () => void;
   focus: () => void;
+  undo: () => boolean;
 }
 
 interface CodeEditorProps {
@@ -101,6 +108,9 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
   ) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const viewRef = useRef<EditorView | null>(null);
+    const readOnlyCompartmentRef = useRef<Compartment>(new Compartment());
+    const editableCompartmentRef = useRef<Compartment>(new Compartment());
+    const placeholderCompartmentRef = useRef<Compartment>(new Compartment());
     const onChangeRef = useRef(onChange);
     const onPasteRef = useRef(onPaste);
     const isPastingRef = useRef(false);
@@ -117,6 +127,10 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
       },
       focus: () => {
         viewRef.current?.focus();
+      },
+      undo: () => {
+        if (!viewRef.current) return false;
+        return undo(viewRef.current);
       },
     }));
 
@@ -139,8 +153,11 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         syntaxHighlighting(glassJsonHighlightStyle),
         errorLineField,
         keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
-        EditorState.readOnly.of(readOnly),
-        EditorView.editable.of(!readOnly),
+        readOnlyCompartmentRef.current.of(EditorState.readOnly.of(readOnly)),
+        editableCompartmentRef.current.of(EditorView.editable.of(!readOnly)),
+        placeholderCompartmentRef.current.of(
+          placeholder ? cmPlaceholder(placeholder) : [],
+        ),
         EditorView.lineWrapping,
         EditorView.domEventHandlers({
           paste: () => {
@@ -159,10 +176,6 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         }),
       ];
 
-      if (placeholder) {
-        extensions.push(cmPlaceholder(placeholder));
-      }
-
       const state = EditorState.create({
         doc: value,
         extensions,
@@ -179,9 +192,36 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
         view.destroy();
         viewRef.current = null;
       };
-      // Recreate only if readOnly or placeholder changes
+      // Mount once; dynamic props reconfigure via Compartments so Undo history is preserved
       // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [readOnly, placeholder]);
+    }, []);
+
+    // Reconfigure readOnly without destroying editor state or undo history
+    useEffect(() => {
+      const view = viewRef.current;
+      if (!view) return;
+      view.dispatch({
+        effects: [
+          readOnlyCompartmentRef.current.reconfigure(
+            EditorState.readOnly.of(readOnly),
+          ),
+          editableCompartmentRef.current.reconfigure(
+            EditorView.editable.of(!readOnly),
+          ),
+        ],
+      });
+    }, [readOnly]);
+
+    // Reconfigure placeholder without destroying editor state
+    useEffect(() => {
+      const view = viewRef.current;
+      if (!view) return;
+      view.dispatch({
+        effects: placeholderCompartmentRef.current.reconfigure(
+          placeholder ? cmPlaceholder(placeholder) : [],
+        ),
+      });
+    }, [placeholder]);
 
     // Sync external value updates without losing cursor/scroll when equal
     useEffect(() => {

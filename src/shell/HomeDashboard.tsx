@@ -1,10 +1,14 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, Layers, Search, ShieldCheck, Star } from "lucide-react";
 import {
   getActiveCategories,
   getAllToolModules,
 } from "@/core/module-registry";
-import { CATEGORY_DEFINITIONS, type ToolCategoryId, type ToolModuleManifest } from "@/core/types";
+import {
+  CATEGORY_DEFINITIONS,
+  type ToolCategoryId,
+  type ToolModuleManifest,
+} from "@/core/types";
 import { ToolIcon } from "@/components/ToolIcon";
 
 type FilterTab = "all" | "favorites" | ToolCategoryId;
@@ -25,11 +29,41 @@ export function HomeDashboard({
   const [activeFilter, setActiveFilter] = useState<FilterTab>("all");
   const allModules = useMemo(() => getAllToolModules(), []);
   const categories = useMemo(() => getActiveCategories(), []);
+  const hasMultipleCategories = categories.length >= 2;
+
+  const moduleIndexMap = useMemo(() => {
+    const map = new Map<string, number>();
+    allModules.forEach((m, idx) => map.set(m.id, idx));
+    return map;
+  }, [allModules]);
 
   const favoriteModules = useMemo(
     () => allModules.filter((m) => favorites.includes(m.id)),
     [allModules, favorites],
   );
+
+  // If user unstars the last favorite while on the favorites filter, return cleanly to "all"
+  useEffect(() => {
+    if (
+      activeFilter === "favorites" &&
+      favoriteModules.length === 0 &&
+      !hasMultipleCategories
+    ) {
+      setActiveFilter("all");
+    }
+  }, [activeFilter, favoriteModules.length, hasMultipleCategories]);
+
+  // Sort favorites first without duplicating cards (UX-001)
+  const pinFavoritesFirst = useMemo(() => {
+    return (items: readonly ToolModuleManifest[]): ToolModuleManifest[] => {
+      if (favorites.length === 0) return [...items];
+      return [...items].sort((a, b) => {
+        const aFav = favorites.includes(a.id) ? 0 : 1;
+        const bFav = favorites.includes(b.id) ? 0 : 1;
+        return aFav - bFav;
+      });
+    };
+  }, [favorites]);
 
   const groupedSections = useMemo(() => {
     if (activeFilter === "favorites") {
@@ -37,6 +71,7 @@ export function HomeDashboard({
         {
           id: "favorites",
           label: "常用收藏",
+          subtitle: undefined as string | undefined,
           items: favoriteModules,
         },
       ];
@@ -48,7 +83,26 @@ export function HomeDashboard({
         {
           id: activeFilter,
           label: cat?.label ?? activeFilter,
-          items: allModules.filter((m) => m.category === activeFilter),
+          subtitle: undefined as string | undefined,
+          items: pinFavoritesFirst(
+            allModules.filter((m) => m.category === activeFilter),
+          ),
+        },
+      ];
+    }
+
+    // "all" view: never duplicate favorited cards across sections (UX-001)
+    if (!hasMultipleCategories) {
+      const singleCat = categories[0];
+      return [
+        {
+          id: singleCat?.id ?? "all",
+          label: singleCat?.label ?? "全部工具",
+          subtitle:
+            favoriteModules.length > 0
+              ? `共 ${allModules.length} 个工具 · ${favoriteModules.length} 个已收藏置顶`
+              : `共 ${allModules.length} 个工具`,
+          items: pinFavoritesFirst(allModules),
         },
       ];
     }
@@ -56,19 +110,14 @@ export function HomeDashboard({
     const sections: Array<{
       id: string;
       label: string;
+      subtitle?: string;
       items: ToolModuleManifest[];
     }> = [];
 
-    if (favoriteModules.length > 0) {
-      sections.push({
-        id: "favorites",
-        label: "常用收藏",
-        items: favoriteModules,
-      });
-    }
-
     for (const cat of categories) {
-      const items = allModules.filter((m) => m.category === cat.id);
+      const items = pinFavoritesFirst(
+        allModules.filter((m) => m.category === cat.id),
+      );
       if (items.length > 0) {
         sections.push({
           id: cat.id,
@@ -78,18 +127,31 @@ export function HomeDashboard({
       }
     }
     return sections;
-  }, [activeFilter, allModules, categories, favoriteModules]);
+  }, [
+    activeFilter,
+    allModules,
+    categories,
+    favoriteModules,
+    hasMultipleCategories,
+    pinFavoritesFirst,
+  ]);
+
+  // Show filter pills only when useful: multiple categories OR user has favorites (UX-003)
+  const showFilterNav =
+    hasMultipleCategories ||
+    favoriteModules.length > 0 ||
+    activeFilter !== "all";
 
   return (
     <div className="h-full w-full overflow-y-auto px-7 py-6">
-      <div className="max-w-[1180px] mx-auto flex flex-col gap-6">
+      <div className="max-w-[1440px] mx-auto flex flex-col gap-6">
         {/* Hero / Quick Header */}
         <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
           <div>
             <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full mb-2.5 glass-l2">
               <ShieldCheck size={13} style={{ color: "var(--accent)" }} />
               <span style={{ color: "var(--text-secondary)" }}>
-                Rust 纯本地引擎 · 零网络上传 · 独立模块化架构
+                100% 本地处理 · 数据不上传 · 离线可用
               </span>
             </div>
             <h1
@@ -102,7 +164,7 @@ export function HomeDashboard({
               className="text-[13.5px] m-0 mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
-              即开即用的本地开发效率工具箱，按模块完全隔离，点击卡片或按{" "}
+              即开即用的本地开发效率工具箱，点击卡片或按{" "}
               <kbd
                 className="px-1.5 py-0.5 rounded text-[11.5px] font-mono-code"
                 style={{
@@ -119,7 +181,7 @@ export function HomeDashboard({
           <button
             type="button"
             onClick={onOpenSearch}
-            className="glass-l2 h-10 px-3.5 rounded-[12px] flex items-center gap-2.5 cursor-pointer text-left min-w-[240px] transition-transform hover:-translate-y-0.5"
+            className="glass-l2 h-10 px-3.5 rounded-[12px] flex items-center gap-2.5 cursor-pointer text-left min-w-[260px] transition-transform hover:-translate-y-0.5"
           >
             <Search size={15} style={{ color: "var(--text-tertiary)" }} />
             <span
@@ -129,7 +191,7 @@ export function HomeDashboard({
               快速搜索工具…
             </span>
             <kbd
-              className="text-[11px] px-1.5 py-0.5 rounded-md font-medium"
+              className="text-[11px] px-1.5 py-0.5 rounded-md font-medium font-mono-code"
               style={{
                 background: "var(--control-bg)",
                 border: "1px solid var(--control-border)",
@@ -141,62 +203,70 @@ export function HomeDashboard({
           </button>
         </section>
 
-        {/* Category Filter Pills */}
-        <nav className="flex items-center flex-wrap gap-2" aria-label="工具分类筛选">
-          <button
-            type="button"
-            aria-pressed={activeFilter === "all"}
-            onClick={() => setActiveFilter("all")}
-            className={`glass-btn !rounded-full !px-3.5 ${
-              activeFilter === "all" ? "glass-btn-active" : ""
-            }`}
+        {/* Category Filter Pills (hidden when single category & no favorites — UX-003) */}
+        {showFilterNav && (
+          <nav
+            className="flex items-center flex-wrap gap-2"
+            aria-label="工具分类筛选"
           >
-            <Layers size={13.5} />
-            <span>全部 ({allModules.length})</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={activeFilter === "all"}
+              onClick={() => setActiveFilter("all")}
+              className={`glass-btn !rounded-full !px-3.5 ${
+                activeFilter === "all" ? "glass-btn-active" : ""
+              }`}
+            >
+              <Layers size={13.5} />
+              <span>全部 ({allModules.length})</span>
+            </button>
 
-          <button
-            type="button"
-            aria-pressed={activeFilter === "favorites"}
-            onClick={() => setActiveFilter("favorites")}
-            className={`glass-btn !rounded-full !px-3.5 ${
-              activeFilter === "favorites" ? "glass-btn-active" : ""
-            }`}
-          >
-            <Star
-              size={13.5}
-              fill={activeFilter === "favorites" ? "currentColor" : "none"}
-            />
-            <span>常用收藏 ({favoriteModules.length})</span>
-          </button>
+            <button
+              type="button"
+              aria-pressed={activeFilter === "favorites"}
+              onClick={() => setActiveFilter("favorites")}
+              className={`glass-btn !rounded-full !px-3.5 ${
+                activeFilter === "favorites" ? "glass-btn-active" : ""
+              }`}
+            >
+              <Star
+                size={13.5}
+                fill={activeFilter === "favorites" ? "currentColor" : "none"}
+              />
+              <span>常用收藏 ({favoriteModules.length})</span>
+            </button>
 
-          {categories.map((cat) => {
-            const count = allModules.filter((m) => m.category === cat.id).length;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                aria-pressed={activeFilter === cat.id}
-                onClick={() => setActiveFilter(cat.id)}
-                className={`glass-btn !rounded-full !px-3.5 ${
-                  activeFilter === cat.id ? "glass-btn-active" : ""
-                }`}
-              >
-                <span>
-                  {cat.label} ({count})
-                </span>
-              </button>
-            );
-          })}
-        </nav>
+            {hasMultipleCategories &&
+              categories.map((cat) => {
+                const count = allModules.filter(
+                  (m) => m.category === cat.id,
+                ).length;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    aria-pressed={activeFilter === cat.id}
+                    onClick={() => setActiveFilter(cat.id)}
+                    className={`glass-btn !rounded-full !px-3.5 ${
+                      activeFilter === cat.id ? "glass-btn-active" : ""
+                    }`}
+                  >
+                    <span>
+                      {cat.label} ({count})
+                    </span>
+                  </button>
+                );
+              })}
+          </nav>
+        )}
 
         {/* Grouped Navigation Card Grids */}
         <div className="flex flex-col gap-7 pb-8">
           {groupedSections.map((section) => (
             <section key={section.id} className="flex flex-col gap-3.5">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <h2
-                  className="text-[13px] font-semibold tracking-wide uppercase m-0 flex items-center gap-2"
+                  className="text-[13px] font-semibold tracking-wide m-0 flex items-center gap-2"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   <span>{section.label}</span>
@@ -210,6 +280,14 @@ export function HomeDashboard({
                     {section.items.length}
                   </span>
                 </h2>
+                {section.subtitle && (
+                  <span
+                    className="text-[12px]"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    {section.subtitle}
+                  </span>
+                )}
               </div>
 
               {section.items.length === 0 ? (
@@ -225,12 +303,18 @@ export function HomeDashboard({
                     const isFav = favorites.includes(mod.id);
                     const catLabel =
                       CATEGORY_DEFINITIONS[mod.category]?.label ?? mod.category;
+                    const shortcutIdx = moduleIndexMap.get(mod.id);
+                    const shortcutHint =
+                      shortcutIdx !== undefined && shortcutIdx < 9
+                        ? `⌘${shortcutIdx + 1}`
+                        : null;
+
                     return (
                       <article
                         key={`${section.id}-${mod.id}`}
                         className="glass-card group relative p-4.5 flex flex-col gap-3.5"
                       >
-                        {/* Primary stretched button for opening the tool (sibling of favorite button, zero nested interactive elements) */}
+                        {/* Primary stretched button for opening the tool (BUG-002: zero nested interactive elements) */}
                         <button
                           type="button"
                           onClick={() => onOpenTool(mod.id)}
@@ -275,24 +359,41 @@ export function HomeDashboard({
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between pt-1 w-full">
-                            <span
-                              className="text-[11px] font-medium px-2 py-0.5 rounded-full"
-                              style={{
-                                background: "var(--control-bg)",
-                                border: "1px solid var(--control-border)",
-                                color: "var(--text-secondary)",
-                              }}
-                            >
-                              {catLabel}
-                            </span>
-                            <span
-                              className="text-[11px] font-mono-code"
-                              style={{ color: "var(--text-tertiary)" }}
-                            >
-                              {mod.id}
-                            </span>
-                          </div>
+                          {(hasMultipleCategories || shortcutHint) && (
+                            <div className="flex items-center justify-between pt-1 w-full">
+                              {hasMultipleCategories ? (
+                                <span
+                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                                  style={{
+                                    background: "var(--control-bg)",
+                                    border: "1px solid var(--control-border)",
+                                    color: "var(--text-secondary)",
+                                  }}
+                                >
+                                  {catLabel}
+                                </span>
+                              ) : (
+                                <span
+                                  className="text-[11px]"
+                                  style={{ color: "var(--text-tertiary)" }}
+                                >
+                                  {isFav ? "已置顶" : "本地工具"}
+                                </span>
+                              )}
+                              {shortcutHint && (
+                                <kbd
+                                  className="text-[10.5px] px-1.5 py-0.5 rounded font-mono-code"
+                                  style={{
+                                    background: "var(--control-bg)",
+                                    border: "1px solid var(--control-border)",
+                                    color: "var(--text-tertiary)",
+                                  }}
+                                >
+                                  {shortcutHint}
+                                </kbd>
+                              )}
+                            </div>
+                          )}
                         </button>
 
                         {/* Independent sibling favorite toggle button */}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowDownAZ,
+  ArrowLeft,
   Check,
   ChevronsDownUp,
   ChevronsUpDown,
@@ -10,12 +11,13 @@ import {
   Filter,
   HelpCircle,
   Minimize2,
-  Sparkles,
+  MoreHorizontal,
   Trash2,
   Unlink2,
   Wand2,
   X,
 } from "lucide-react";
+import { ActionToast, type ToastNotice } from "@/components/ActionToast";
 import { CodeEditor, type CodeEditorHandle } from "@/components/CodeEditor";
 import { useDismissiblePopover } from "@/components/useDismissiblePopover";
 import { loadToolPrefs, saveToolPrefs } from "@/core/storage";
@@ -52,13 +54,50 @@ function normalizeSmartQuotes(value: string): string {
   return value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
 }
 
+/** Format byte size into human-readable Chinese string (UX-013). */
+function formatByteSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes.toLocaleString()} 字节`;
+  }
+  const kb = bytes / 1024;
+  if (kb < 1024) {
+    return `${kb.toFixed(1)} KB (${bytes.toLocaleString()} 字节)`;
+  }
+  return `${(kb / 1024).toFixed(2)} MB`;
+}
+
+/** Provide actionable hint for common JSONPath syntax mistakes (UX-008). */
+function getJsonPathHint(expression: string): string | null {
+  const openBrackets = (expression.match(/\[/g) ?? []).length;
+  const closeBrackets = (expression.match(/\]/g) ?? []).length;
+  if (openBrackets > closeBrackets) {
+    return "提示：缺少闭合的右方括号 `]`";
+  }
+  const openParens = (expression.match(/\(/g) ?? []).length;
+  const closeParens = (expression.match(/\)/g) ?? []).length;
+  if (openParens > closeParens) {
+    return "提示：缺少闭合的右括号 `)`";
+  }
+  const singleQuotes = (expression.match(/(?<!\\)'/g) ?? []).length;
+  if (singleQuotes % 2 !== 0) {
+    return "提示：单引号 `'` 未闭合";
+  }
+  const doubleQuotes = (expression.match(/(?<!\\)"/g) ?? []).length;
+  if (doubleQuotes % 2 !== 0) {
+    return '提示：双引号 `"` 未闭合';
+  }
+  if (!expression.startsWith("$")) {
+    return "提示：JSONPath 表达式通常以 `$` 开头，例如 `$.store.book[*]`";
+  }
+  return null;
+}
+
 export default function JsonFormatterModule() {
   const [prefs, setPrefs] = useState<FormatterPrefs>(() =>
     loadToolPrefs<FormatterPrefs>(TOOL_ID, DEFAULT_PREFS),
   );
   const [input, setInput] = useState<string>("");
   const [mode, setMode] = useState<JsonFormatMode>("pretty");
-  const [formattedOutput, setFormattedOutput] = useState<string>("");
   const [formatError, setFormatError] = useState<{
     message: string;
     line?: number;
@@ -68,22 +107,33 @@ export default function JsonFormatterModule() {
     null,
   );
 
-  // JSONPath state
+  // JSONPath state (UX-008, UX-014)
   const [jsonPath, setJsonPath] = useState<string>("");
   const [queryOutput, setQueryOutput] = useState<string | null>(null);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
-  const [cheatsheetOpen, setCheatsheetOpen] = useState<boolean>(false);
+  const [lastValidQuery, setLastValidQuery] = useState<{
+    output: string;
+    matchCount: number;
+  } | null>(null);
 
-  // UI feedback
+  // Popovers & UI feedback
+  const [cheatsheetOpen, setCheatsheetOpen] = useState<boolean>(false);
+  const [moreOpen, setMoreOpen] = useState<boolean>(false);
   const [copied, setCopied] = useState(false);
   const [runtimeNotice, setRuntimeNotice] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastNotice | null>(null);
 
-  const outputEditorRef = useRef<CodeEditorHandle | null>(null);
+  const docEditorRef = useRef<CodeEditorHandle | null>(null);
+  const filterEditorRef = useRef<CodeEditorHandle | null>(null);
   const cheatsheetRef = useRef<HTMLDivElement | null>(null);
   const cheatsheetTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const moreRef = useRef<HTMLDivElement | null>(null);
+  const moreTriggerRef = useRef<HTMLButtonElement | null>(null);
   const formatSeqRef = useRef(0);
   const querySeqRef = useRef(0);
+  const toastTimerRef = useRef<number | null>(null);
+  const toastIdRef = useRef(0);
 
   const closeCheatsheet = useCallback(() => setCheatsheetOpen(false), []);
   useDismissiblePopover({
@@ -92,6 +142,48 @@ export default function JsonFormatterModule() {
     containerRef: cheatsheetRef,
     triggerRef: cheatsheetTriggerRef,
   });
+
+  const closeMore = useCallback(() => setMoreOpen(false), []);
+  useDismissiblePopover({
+    open: moreOpen,
+    onClose: closeMore,
+    containerRef: moreRef,
+    triggerRef: moreTriggerRef,
+  });
+
+  const showToast = useCallback(
+    (
+      notice: Omit<ToastNotice, "id">,
+      durationMs: number = notice.onAction ? 9000 : 3200,
+    ) => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+      const id = ++toastIdRef.current;
+      setToast({ ...notice, id });
+      toastTimerRef.current = window.setTimeout(() => {
+        setToast((curr) => (curr?.id === id ? null : curr));
+        toastTimerRef.current = null;
+      }, durationMs);
+    },
+    [],
+  );
+
+  const dismissToast = useCallback(() => {
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+      toastTimerRef.current = null;
+    }
+    setToast(null);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
 
   const updatePrefs = useCallback((patch: Partial<FormatterPrefs>) => {
     setPrefs((prev) => {
@@ -111,18 +203,17 @@ export default function JsonFormatterModule() {
         unescape?: boolean;
         syncInput?: boolean;
       },
-    ) => {
+    ): Promise<boolean> => {
       const targetMode = opts?.mode ?? mode;
       const targetIndent = opts?.indent ?? prefs.indent;
       const targetSortKeys = opts?.sortKeys ?? prefs.sortKeys;
       const targetUnescape = opts?.unescape ?? false;
 
       if (!rawText.trim()) {
-        setFormattedOutput("");
         setFormatError(null);
         setStats(null);
         setRuntimeNotice(null);
-        return;
+        return false;
       }
 
       const seq = ++formatSeqRef.current;
@@ -134,43 +225,53 @@ export default function JsonFormatterModule() {
           sortKeys: targetSortKeys,
           unescape: targetUnescape,
         });
-        if (seq !== formatSeqRef.current) return;
+        if (seq !== formatSeqRef.current) return false;
 
         setRuntimeNotice(null);
         if (resp.ok && resp.output !== undefined) {
-          setFormattedOutput(resp.output);
           setFormatError(null);
           setStats(resp.stats ?? null);
           if (opts?.syncInput) {
             setInput(resp.output);
           }
+          return true;
         } else {
-          // Never clear user input on invalid JSON
-          setFormattedOutput("");
-          setStats(null);
+          // Never clear user input on invalid JSON (preserve document & mark syntax error)
           setFormatError(resp.error ?? { message: "无效的 JSON 格式" });
+          return false;
         }
       } catch (err) {
-        if (seq !== formatSeqRef.current) return;
+        if (seq !== formatSeqRef.current) return false;
         setRuntimeNotice(err instanceof Error ? err.message : String(err));
+        return false;
       }
     },
     [mode, prefs.indent, prefs.sortKeys],
   );
 
-  // Re-run formatting reactively when input, mode, indent, or sortKeys changes
+  // Validate silently while typing without rewriting the user's cursor position (UX-014)
   useEffect(() => {
     if (!input.trim()) {
-      setFormattedOutput("");
       setFormatError(null);
       setStats(null);
       return;
     }
     const timer = window.setTimeout(() => {
-      void runFormat(input);
-    }, 120);
+      void runFormat(input, { syncInput: false });
+    }, 150);
     return () => window.clearTimeout(timer);
-  }, [input, mode, prefs.indent, prefs.sortKeys, runFormat]);
+  }, [input, runFormat]);
+
+  // Reset cached valid JSONPath result when document changes or expression is cleared
+  useEffect(() => {
+    if (!jsonPath.trim()) {
+      setLastValidQuery(null);
+    }
+  }, [jsonPath]);
+
+  useEffect(() => {
+    setLastValidQuery(null);
+  }, [input]);
 
   // Execute JSONPath query with 150ms debounce when expression is non-empty
   useEffect(() => {
@@ -186,7 +287,7 @@ export default function JsonFormatterModule() {
     const timer = window.setTimeout(async () => {
       try {
         const resp = await callJsonPathQuery({
-          input: formattedOutput || input,
+          input,
           expression: trimmed,
           indent: prefs.indent,
           unwrapSingle: prefs.unwrapSingle,
@@ -194,9 +295,11 @@ export default function JsonFormatterModule() {
         if (seq !== querySeqRef.current) return;
 
         if (resp.ok) {
-          setQueryOutput(resp.output ?? "[]");
+          const out = resp.output ?? "[]";
+          setQueryOutput(out);
           setMatchCount(resp.matchCount);
           setQueryError(null);
+          setLastValidQuery({ output: out, matchCount: resp.matchCount });
         } else {
           setQueryOutput(null);
           setMatchCount(null);
@@ -210,28 +313,34 @@ export default function JsonFormatterModule() {
     }, 150);
 
     return () => window.clearTimeout(timer);
-  }, [
-    jsonPath,
-    input,
-    formattedOutput,
-    formatError,
-    prefs.indent,
-    prefs.unwrapSingle,
-  ]);
+  }, [jsonPath, input, formatError, prefs.indent, prefs.unwrapSingle]);
 
-  const activeOutputText =
-    jsonPath.trim() && queryOutput !== null ? queryOutput : formattedOutput;
+  const trimmedPath = jsonPath.trim();
+  const isShowingValidFilter = Boolean(trimmedPath && queryOutput !== null);
+  const isShowingStaleFilter = Boolean(
+    trimmedPath && queryError && lastValidQuery !== null,
+  );
+  // Single editor switches into read-only filter view whenever a valid or previous-valid JSONPath result is displayed (UX-014, UX-008)
+  const isFilterViewActive = isShowingValidFilter || isShowingStaleFilter;
+
+  const filterDisplayText = isShowingValidFilter
+    ? (queryOutput ?? "")
+    : isShowingStaleFilter
+      ? (lastValidQuery?.output ?? "")
+      : "";
+
+  const activeCopyText = isShowingValidFilter ? (queryOutput ?? "") : input;
 
   const handleCopyOutput = useCallback(async () => {
-    if (!activeOutputText) return;
+    if (!activeCopyText) return;
     try {
-      await navigator.clipboard.writeText(activeOutputText);
+      await navigator.clipboard.writeText(activeCopyText);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
     } catch {
       // Ignore clipboard denial
     }
-  }, [activeOutputText]);
+  }, [activeCopyText]);
 
   // Listen for Cmd/Ctrl + Shift + C global shortcut from Shell
   useEffect(() => {
@@ -258,55 +367,123 @@ export default function JsonFormatterModule() {
     [prefs.autoFormatOnPaste, runFormat],
   );
 
-  const handleSelectIndent = (nextIndent: JsonIndent) => {
-    updatePrefs({ indent: nextIndent });
-    // Switching indent while minified switches back to pretty mode so output reflows immediately (BUG-005)
-    if (mode === "minify") {
-      setMode("pretty");
-      void runFormat(input, { mode: "pretty", indent: nextIndent });
+  const handleModeSelect = (nextMode: JsonFormatMode) => {
+    setMode(nextMode);
+    if (input.trim()) {
+      void runFormat(input, { mode: nextMode, syncInput: true });
     }
   };
 
-  const handlePretty = () => {
-    setMode("pretty");
-    void runFormat(input, { mode: "pretty", syncInput: true });
+  const handleSelectIndent = (nextIndent: JsonIndent) => {
+    updatePrefs({ indent: nextIndent });
+    // Switching indent while minified switches back to pretty mode so document reflows immediately (BUG-005)
+    const nextMode: JsonFormatMode = mode === "minify" ? "pretty" : mode;
+    if (mode === "minify") {
+      setMode("pretty");
+    }
+    if (input.trim()) {
+      void runFormat(input, {
+        mode: nextMode,
+        indent: nextIndent,
+        syncInput: true,
+      });
+    }
   };
 
-  const handleMinify = () => {
-    setMode("minify");
-    void runFormat(input, { mode: "minify" });
+  const handleToggleSortKeys = () => {
+    const nextSort = !prefs.sortKeys;
+    updatePrefs({ sortKeys: nextSort });
+    if (input.trim()) {
+      void runFormat(input, { sortKeys: nextSort, syncInput: true });
+    }
   };
 
-  const handleUnescape = () => {
+  const handleUnescape = async () => {
+    if (!input.trim()) return;
     setMode("pretty");
-    void runFormat(input, {
+    const ok = await runFormat(input, {
       mode: "pretty",
       unescape: true,
       syncInput: true,
     });
+    if (ok) {
+      showToast({ tone: "success", message: "已完成反转义并格式化" });
+    } else {
+      showToast({
+        tone: "error",
+        message: "无法反转义：当前内容不是有效的 JSON 或转义 JSON 字符串",
+      });
+    }
   };
 
   const handleLoadSample = () => {
-    setInput(RAW_SAMPLE_JSON);
+    const prevInput = input;
+    const prevJsonPath = jsonPath;
+    const hadContent = Boolean(prevInput.trim());
+
     setMode("pretty");
+    setInput(RAW_SAMPLE_JSON);
     void runFormat(RAW_SAMPLE_JSON, { mode: "pretty", syncInput: true });
+
+    if (hadContent) {
+      showToast({
+        tone: "info",
+        message: "已载入示例 JSON",
+        actionLabel: "恢复原内容",
+        onAction: () => {
+          setInput(prevInput);
+          setJsonPath(prevJsonPath);
+        },
+      });
+    }
   };
 
   const handleClear = () => {
+    const prevInput = input;
+    const prevJsonPath = jsonPath;
+    if (!prevInput && !prevJsonPath) return;
+
     setInput("");
-    setFormattedOutput("");
     setFormatError(null);
     setStats(null);
     setJsonPath("");
     setQueryOutput(null);
     setMatchCount(null);
     setQueryError(null);
+    setLastValidQuery(null);
+
+    showToast({
+      tone: "info",
+      message: "已清空文档与筛选条件",
+      actionLabel: "撤销",
+      onAction: () => {
+        setInput(prevInput);
+        setJsonPath(prevJsonPath);
+      },
+    });
   };
 
   const handleJsonPathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = e.target.value;
-    const normalized = normalizeSmartQuotes(raw);
-    setJsonPath(normalized);
+    setJsonPath(normalizeSmartQuotes(e.target.value));
+  };
+
+  const handleExitFilterView = () => {
+    setJsonPath("");
+    requestAnimationFrame(() => docEditorRef.current?.focus());
+  };
+
+  const handleUnfoldAll = () => {
+    const target = isFilterViewActive
+      ? filterEditorRef.current
+      : docEditorRef.current;
+    target?.unfoldAll();
+  };
+
+  const handleFoldAll = () => {
+    const target = isFilterViewActive
+      ? filterEditorRef.current
+      : docEditorRef.current;
+    target?.foldAll();
   };
 
   const formatErrorText = runtimeNotice
@@ -319,432 +496,547 @@ export default function JsonFormatterModule() {
         }：${formatError.message}`
       : null;
 
+  const queryHint = queryError ? getJsonPathHint(trimmedPath) : null;
+  const queryErrorText = queryError
+    ? `JSONPath 语法错误${
+        isShowingStaleFilter
+          ? "（暂显示上次有效结果）"
+          : "（未应用筛选，当前显示完整文档）"
+      }：${queryError}${queryHint ? ` · ${queryHint}` : ""}`
+    : null;
+
+  // Prefer syntax error over query error when JSON itself is invalid
+  const activeAlertText = formatErrorText ?? queryErrorText;
+
   return (
-    <div className="h-full w-full flex flex-col gap-3 p-3.5 overflow-hidden">
-      {/* Top Action Toolbar */}
-      <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0">
-        <div className="flex items-center gap-1.5">
+    <div className="h-full w-full flex flex-col overflow-hidden p-3.5">
+      <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col gap-3">
+        {/* Top Transformation & Options Toolbar (UX-002, UX-006, UX-014) */}
+        <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0 relative z-20">
+          {/* Explicit Pretty / Minify Segmented Control (UX-006, BUG-009) */}
+          <div
+            className="glass-segment"
+            role="radiogroup"
+            aria-label="格式化模式"
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={mode === "pretty"}
+              data-active={mode === "pretty"}
+              onClick={() => handleModeSelect("pretty")}
+              className="glass-segment-item"
+              title="美化并缩进展开 JSON"
+            >
+              <Wand2 size={13} />
+              <span>美化</span>
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={mode === "minify"}
+              data-active={mode === "minify"}
+              onClick={() => handleModeSelect("minify")}
+              className="glass-segment-item"
+              title="压缩为单行紧凑 JSON"
+            >
+              <Minimize2 size={13} />
+              <span>压缩</span>
+            </button>
+          </div>
+
+          {/* Indent Selector */}
+          <div
+            className="glass-segment"
+            role="radiogroup"
+            aria-label="缩进方式"
+          >
+            {(
+              [
+                { id: "space2", label: "2 空格" },
+                { id: "space4", label: "4 空格" },
+                { id: "tab", label: "Tab" },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={prefs.indent === opt.id}
+                data-active={prefs.indent === opt.id}
+                onClick={() => handleSelectIndent(opt.id)}
+                className="glass-segment-item"
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Sort Keys Toggle */}
           <button
             type="button"
-            onClick={handlePretty}
-            aria-pressed={mode === "pretty"}
-            className={`glass-btn ${
-              mode === "pretty" ? "glass-btn-primary" : ""
-            }`}
-            title="格式化美化 JSON"
+            aria-pressed={prefs.sortKeys}
+            onClick={handleToggleSortKeys}
+            className={`glass-btn ${prefs.sortKeys ? "glass-btn-active" : ""}`}
+            title="开启后递归按字母顺序排列对象 Key"
           >
-            <Wand2 size={13.5} />
-            <span>格式化</span>
+            <ArrowDownAZ size={13.5} />
+            <span>按 Key 排序</span>
           </button>
 
+          {/* One-Shot Unescape Action (UX-006) */}
           <button
             type="button"
-            onClick={handleMinify}
-            aria-pressed={mode === "minify"}
-            className={`glass-btn ${
-              mode === "minify" ? "glass-btn-active" : ""
-            }`}
-            title="压缩为单行紧凑 JSON"
-          >
-            <Minimize2 size={13.5} />
-            <span>压缩</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleUnescape}
+            onClick={() => void handleUnescape()}
+            disabled={!input.trim()}
             className="glass-btn"
             title='去除外层引号与转义符，如 "{\"a\":1}" → {"a": 1}'
           >
             <Unlink2 size={13.5} />
             <span>反转义</span>
           </button>
-        </div>
 
-        <div
-          className="h-4 w-px mx-0.5 hidden sm:block"
-          style={{ background: "var(--control-border)" }}
-        />
-
-        {/* Indent Selector */}
-        <div
-          className="glass-segment"
-          role="radiogroup"
-          aria-label="缩进方式"
-        >
-          {(
-            [
-              { id: "space2", label: "2 空格" },
-              { id: "space4", label: "4 空格" },
-              { id: "tab", label: "Tab" },
-            ] as const
-          ).map((opt) => (
+          {/* Secondary Settings Popover (UX-002, UX-003.1) */}
+          <div className="relative">
             <button
-              key={opt.id}
+              ref={moreTriggerRef}
               type="button"
-              role="radio"
-              aria-checked={prefs.indent === opt.id}
-              data-active={prefs.indent === opt.id}
-              onClick={() => handleSelectIndent(opt.id)}
-              className="glass-segment-item"
+              onClick={() => setMoreOpen((o) => !o)}
+              aria-expanded={moreOpen}
+              aria-haspopup="dialog"
+              className={`glass-btn ${moreOpen ? "glass-btn-active" : ""}`}
+              title="更多格式化与筛选设置"
             >
-              {opt.label}
+              <MoreHorizontal size={14} />
+              <span>更多</span>
             </button>
-          ))}
-        </div>
 
-        {/* Toggle Switches */}
-        <button
-          type="button"
-          aria-pressed={prefs.sortKeys}
-          onClick={() => updatePrefs({ sortKeys: !prefs.sortKeys })}
-          className={`glass-btn ${prefs.sortKeys ? "glass-btn-active" : ""}`}
-          title="开启后递归按字母顺序排列对象 Key"
-        >
-          <ArrowDownAZ size={13.5} />
-          <span>按 Key 排序</span>
-        </button>
-
-        <button
-          type="button"
-          aria-pressed={prefs.autoFormatOnPaste}
-          onClick={() =>
-            updatePrefs({ autoFormatOnPaste: !prefs.autoFormatOnPaste })
-          }
-          className={`glass-btn ${
-            prefs.autoFormatOnPaste ? "glass-btn-active" : ""
-          }`}
-          title="粘贴 JSON 后自动格式化美化"
-        >
-          <Sparkles size={13.5} />
-          <span>粘贴自动格式化</span>
-        </button>
-
-        <div className="flex-1" />
-
-        {/* Utility Buttons */}
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => outputEditorRef.current?.unfoldAll()}
-            className="glass-btn"
-            title="展开全部折叠节点"
-            aria-label="展开全部折叠节点"
-          >
-            <ChevronsUpDown size={13.5} />
-            <span className="hidden lg:inline">展开全部</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => outputEditorRef.current?.foldAll()}
-            className="glass-btn"
-            title="折叠全部节点"
-            aria-label="折叠全部节点"
-          >
-            <ChevronsDownUp size={13.5} />
-            <span className="hidden lg:inline">折叠全部</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="glass-btn"
-            title="载入包含 19 位长整型 ID 与嵌套数组的示例数据"
-          >
-            <FileCode2 size={13.5} />
-            <span>示例</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyOutput}
-            disabled={!activeOutputText}
-            className="glass-btn"
-            title="复制当前输出结果 (⌘⇧C)"
-          >
-            {copied ? <Check size={13.5} /> : <Copy size={13.5} />}
-            <span>{copied ? "已复制" : "复制结果"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleClear}
-            disabled={!input && !jsonPath}
-            className="glass-btn"
-            title="清空输入与筛选"
-            aria-label="清空输入与筛选"
-          >
-            <Trash2 size={13.5} />
-          </button>
-        </div>
-      </div>
-
-      {/* Diagnostic Error Banner (BUG-011: role="alert" + flat readable text) */}
-      {formatErrorText && (
-        <div
-          role="alert"
-          aria-live="assertive"
-          className="rounded-[12px] px-3.5 py-2 flex items-center gap-2.5 text-[12.5px] shrink-0"
-          style={{
-            background: "var(--status-error-bg)",
-            border: "1px solid var(--status-error-border)",
-            color: "var(--status-error-text)",
-          }}
-        >
-          <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
-          <p className="m-0 flex-1 select-text">{formatErrorText}</p>
-        </div>
-      )}
-
-      {/* Split Workspace: Left Input Editor + Right Output & JSONPath Filter */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-2 gap-3">
-        {/* Left Pane: Editable JSON Input */}
-        <section className="glass-l2 rounded-[16px] p-2.5 flex flex-col gap-2 min-h-0">
-          <div className="flex items-center justify-between px-1 shrink-0">
-            <div className="flex items-center gap-2">
-              <span
-                className="text-[12.5px] font-semibold"
-                style={{ color: "var(--text-primary)" }}
+            {moreOpen && (
+              <div
+                ref={moreRef}
+                role="dialog"
+                aria-label="格式化更多设置"
+                className="glass-l2 absolute left-0 top-9 z-40 w-[290px] rounded-[14px] p-3 flex flex-col gap-3"
               >
-                输入 JSON
-              </span>
-              <span
-                className="text-[11px]"
-                style={{ color: "var(--text-tertiary)" }}
-              >
-                {prefs.autoFormatOnPaste
-                  ? "粘贴后自动格式化，精准保留高精度数值"
-                  : "手动编辑模式（右侧实时预览）"}
-              </span>
-            </div>
-            {input && !formatError && (
-              <span
-                role="status"
-                className="text-[11px] px-2 py-0.5 rounded-full font-medium"
-                style={{
-                  background: "var(--status-success-bg)",
-                  color: "var(--status-success-text)",
-                }}
-              >
-                语法有效
-              </span>
+                <label className="flex items-start justify-between gap-3 cursor-pointer">
+                  <div className="flex flex-col">
+                    <span
+                      className="text-[12.5px] font-medium"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      粘贴自动格式化
+                    </span>
+                    <span
+                      className="text-[11px] mt-0.5"
+                      style={{ color: "var(--text-tertiary)" }}
+                    >
+                      粘贴 JSON 后自动美化为当前缩进格式
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.autoFormatOnPaste}
+                    onChange={(e) =>
+                      updatePrefs({ autoFormatOnPaste: e.target.checked })
+                    }
+                    className="mt-0.5"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-3 cursor-pointer">
+                  <div className="flex flex-col">
+                    <span
+                      className="text-[12.5px] font-medium"
+                      style={{ color: "var(--text-primary)" }}
+                    >
+                      单条结果直接输出
+                    </span>
+                    <span
+                      className="text-[11px] mt-0.5"
+                      style={{ color: "var(--text-tertiary)" }}
+                    >
+                      JSONPath 仅命中 1 项时去除外层数组，如 ["a"] → "a"
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={prefs.unwrapSingle}
+                    onChange={(e) =>
+                      updatePrefs({ unwrapSingle: e.target.checked })
+                    }
+                    className="mt-0.5"
+                  />
+                </label>
+              </div>
             )}
           </div>
+        </div>
 
-          <div className="glass-l3 flex-1 min-h-0 overflow-hidden">
-            <CodeEditor
-              value={input}
-              onChange={setInput}
-              onPaste={handlePaste}
-              errorLine={formatError?.line ?? null}
-              placeholder="在此粘贴或输入任意 JSON 字符串（支持压缩单行、转义字符串或 19 位雪花 ID）…"
-            />
-          </div>
-        </section>
-
-        {/* Right Pane: JSONPath Filter Bar + Formatted / Filtered Output */}
-        <section className="glass-l2 rounded-[16px] p-2.5 flex flex-col gap-2 min-h-0 relative">
-          {/* JSONPath Input Bar */}
-          <div className="flex flex-col gap-1.5 shrink-0">
-            <div className="flex items-center gap-1.5">
-              <div className="relative flex-1 flex items-center">
-                <Filter
-                  size={13.5}
-                  aria-hidden="true"
-                  className="absolute left-3 pointer-events-none"
-                  style={{ color: "var(--text-tertiary)" }}
-                />
-                <input
-                  value={jsonPath}
-                  onChange={handleJsonPathChange}
-                  aria-label="JSONPath 筛选表达式"
-                  autoCorrect="off"
-                  autoCapitalize="off"
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="输入 JSONPath 筛选，例如 $.store.book[*].author"
-                  className="glass-input font-mono-code w-full !pl-8 !pr-7 !text-[12.5px]"
-                />
-                {jsonPath && (
-                  <button
-                    type="button"
-                    onClick={() => setJsonPath("")}
-                    title="清空 JSONPath"
-                    aria-label="清空 JSONPath"
-                    className="absolute right-2 w-5 h-5 rounded-full flex items-center justify-center border-none bg-transparent cursor-pointer"
-                    style={{ color: "var(--text-tertiary)" }}
-                  >
-                    <X size={12.5} />
-                  </button>
-                )}
-              </div>
-
-              <button
-                type="button"
-                aria-pressed={prefs.unwrapSingle}
-                onClick={() =>
-                  updatePrefs({ unwrapSingle: !prefs.unwrapSingle })
-                }
-                className={`glass-btn !h-8 !text-[12px] ${
-                  prefs.unwrapSingle ? "glass-btn-active" : ""
-                }`}
-                title="仅命中 1 项结果时直接输出该值，不包裹为单元素数组"
+        {/* Single Unified Editor Workspace (UX-014) */}
+        <section className="glass-l2 rounded-[16px] p-3 flex-1 min-h-0 flex flex-col gap-2.5 relative">
+          {/* Row 1: Editor Header Bar with Co-located Document Actions (UX-002, UX-011, UX-014) */}
+          <div className="flex items-center flex-wrap justify-between gap-2 px-0.5 shrink-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2
+                className="m-0 text-[13px] font-semibold"
+                style={{ color: "var(--text-primary)" }}
               >
-                单条解包
-              </button>
+                {isFilterViewActive ? "JSONPath 筛选结果" : "JSON 文档"}
+              </h2>
 
-              <button
-                ref={cheatsheetTriggerRef}
-                type="button"
-                onClick={() => setCheatsheetOpen((open) => !open)}
-                aria-label="常用 JSONPath 语法示例"
-                aria-expanded={cheatsheetOpen}
-                aria-haspopup="dialog"
-                className={`glass-btn !h-8 !w-8 !px-0 ${
-                  cheatsheetOpen ? "glass-btn-active" : ""
-                }`}
-                title="常用 JSONPath 语法示例"
-              >
-                <HelpCircle size={14.5} />
-              </button>
+              {isFilterViewActive && (
+                <button
+                  type="button"
+                  onClick={handleExitFilterView}
+                  className="glass-btn glass-btn-active !h-6.5 !px-2.5 !text-[11.5px] !rounded-full"
+                  title="清空筛选表达式并返回完整 JSON 编辑"
+                >
+                  <ArrowLeft size={12} />
+                  <span>返回编辑</span>
+                </button>
+              )}
+
+              {/* Syntax / Match Status Badge */}
+              {isShowingValidFilter && matchCount !== null ? (
+                <output
+                  role="status"
+                  aria-live="polite"
+                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                  style={{
+                    background:
+                      matchCount > 0
+                        ? "var(--status-success-bg)"
+                        : "var(--status-warn-bg)",
+                    color:
+                      matchCount > 0
+                        ? "var(--status-success-text)"
+                        : "var(--status-warn-text)",
+                  }}
+                >
+                  {matchCount > 0 ? `匹配 ${matchCount} 项` : "无匹配结果"}
+                </output>
+              ) : trimmedPath && queryError ? (
+                <span
+                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                  style={{
+                    background: "var(--status-error-bg)",
+                    color: "var(--status-error-text)",
+                  }}
+                >
+                  表达式有误
+                </span>
+              ) : input.trim() ? (
+                <span
+                  role="status"
+                  className="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                  style={{
+                    background: formatError
+                      ? "var(--status-error-bg)"
+                      : "var(--status-success-bg)",
+                    color: formatError
+                      ? "var(--status-error-text)"
+                      : "var(--status-success-text)",
+                  }}
+                >
+                  {formatError ? "语法错误" : "语法有效"}
+                </span>
+              ) : null}
             </div>
 
-            {/* Match Status Row or Inline JSONPath Error */}
-            <div className="flex items-center justify-between px-1 min-h-[20px]">
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-[12px] font-semibold"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  {jsonPath.trim() ? "JSONPath 筛选结果" : "格式化输出"}
-                </span>
+            {/* Co-located Document Actions */}
+            <div className="flex items-center flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={handleLoadSample}
+                className="glass-btn !h-7.5 !text-[12px]"
+                title="载入包含 19 位长整型 ID 与嵌套数组的示例数据"
+              >
+                <FileCode2 size={13} />
+                <span>示例</span>
+              </button>
 
-                {jsonPath.trim() && matchCount !== null && !queryError && (
-                  <output
-                    role="status"
-                    aria-live="polite"
-                    className="text-[11px] font-medium px-2 py-0.5 rounded-full"
-                    style={{
-                      background:
-                        matchCount > 0
-                          ? "var(--status-success-bg)"
-                          : "var(--status-warn-bg)",
-                      color:
-                        matchCount > 0
-                          ? "var(--status-success-text)"
-                          : "var(--status-warn-text)",
-                    }}
-                  >
-                    {matchCount > 0 ? `匹配 ${matchCount} 项` : "无匹配结果"}
-                  </output>
-                )}
+              <button
+                type="button"
+                onClick={handleClear}
+                disabled={!input && !jsonPath}
+                className="glass-btn !h-7.5 !text-[12px]"
+                title="清空文档与筛选（支持撤销）"
+              >
+                <Trash2 size={13} />
+                <span>清空</span>
+              </button>
+
+              <div
+                className="h-4 w-px mx-0.5 hidden sm:block"
+                style={{ background: "var(--control-border)" }}
+              />
+
+              <div className="glass-segment" aria-label="代码折叠控制">
+                <button
+                  type="button"
+                  onClick={handleUnfoldAll}
+                  disabled={!input.trim()}
+                  className="glass-segment-item !h-6 !px-2"
+                  title="展开全部折叠节点"
+                  aria-label="展开全部折叠节点"
+                >
+                  <ChevronsUpDown size={13.5} />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleFoldAll}
+                  disabled={!input.trim()}
+                  className="glass-segment-item !h-6 !px-2"
+                  title="折叠全部节点"
+                  aria-label="折叠全部节点"
+                >
+                  <ChevronsDownUp size={13.5} />
+                </button>
               </div>
 
-              {stats && !jsonPath.trim() && (
-                <span
-                  className="text-[11px] font-mono-code"
+              <button
+                type="button"
+                onClick={() => void handleCopyOutput()}
+                disabled={!activeCopyText}
+                className={`glass-btn !h-7.5 !text-[12px] ${
+                  copied ? "glass-btn-active" : ""
+                }`}
+                title="复制当前视图内容 (⌘⇧C)"
+              >
+                {copied ? <Check size={13} /> : <Copy size={13} />}
+                <span>{copied ? "已复制" : "复制结果"}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Row 2: JSONPath Filter Bar (BUG-001, BUG-010, BUG-014, UX-013.5) */}
+          <div className="flex items-center gap-1.5 shrink-0 relative">
+            <div className="relative flex-1 flex items-center">
+              <Filter
+                size={13.5}
+                aria-hidden="true"
+                className="absolute left-3 pointer-events-none"
+                style={{ color: "var(--text-tertiary)" }}
+              />
+              <input
+                value={jsonPath}
+                onChange={handleJsonPathChange}
+                aria-label="JSONPath 筛选表达式"
+                autoCorrect="off"
+                autoCapitalize="off"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="输入 JSONPath 筛选，例如 $.store.book[*].author（留空则编辑完整文档）"
+                className="glass-input font-mono-code w-full !pl-8 !pr-7 !text-[12.5px]"
+              />
+              {jsonPath && (
+                <button
+                  type="button"
+                  onClick={handleExitFilterView}
+                  title="清空 JSONPath"
+                  aria-label="清空 JSONPath"
+                  className="absolute right-2 w-5 h-5 rounded-full flex items-center justify-center border-none bg-transparent cursor-pointer"
                   style={{ color: "var(--text-tertiary)" }}
                 >
-                  {stats.lines} 行 · {stats.bytes.toLocaleString()} B
-                </span>
+                  <X size={12.5} />
+                </button>
               )}
             </div>
 
-            {queryError && (
+            <button
+              type="button"
+              aria-pressed={prefs.unwrapSingle}
+              onClick={() =>
+                updatePrefs({ unwrapSingle: !prefs.unwrapSingle })
+              }
+              className={`glass-btn !h-8 !text-[12px] ${
+                prefs.unwrapSingle ? "glass-btn-active" : ""
+              }`}
+              title='单条结果直接输出：仅命中 1 项时去除外层数组，如 ["a"] → "a"'
+            >
+              单条直出
+            </button>
+
+            <button
+              ref={cheatsheetTriggerRef}
+              type="button"
+              onClick={() => setCheatsheetOpen((open) => !open)}
+              aria-label="常用 JSONPath 语法示例"
+              aria-expanded={cheatsheetOpen}
+              aria-haspopup="dialog"
+              className={`glass-btn !h-8 !w-8 !px-0 ${
+                cheatsheetOpen ? "glass-btn-active" : ""
+              }`}
+              title="常用 JSONPath 语法示例"
+            >
+              <HelpCircle size={14.5} />
+            </button>
+
+            {/* Floating Liquid Glass JSONPath Cheatsheet Popover (BUG-014: outside click & Esc) */}
+            {cheatsheetOpen && (
+              <div
+                ref={cheatsheetRef}
+                role="dialog"
+                aria-label="常用 JSONPath 语法速查"
+                className="glass-l2 absolute right-0 top-10 z-30 w-[360px] max-w-[calc(100vw-48px)] rounded-[14px] p-3 flex flex-col gap-2"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className="text-[12.5px] font-semibold"
+                    style={{ color: "var(--text-primary)" }}
+                  >
+                    常用 JSONPath 语法速查（点击填入）
+                  </span>
+                  <button
+                    type="button"
+                    onClick={closeCheatsheet}
+                    aria-label="关闭速查浮层"
+                    className="w-6 h-6 rounded-full flex items-center justify-center border-none bg-transparent cursor-pointer"
+                    style={{ color: "var(--text-tertiary)" }}
+                  >
+                    <X size={13} />
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-1 max-h-[280px] overflow-y-auto">
+                  {JSONPATH_EXAMPLES.map((item) => (
+                    <button
+                      key={item.expression}
+                      type="button"
+                      onClick={() => {
+                        setJsonPath(item.expression);
+                        setCheatsheetOpen(false);
+                        if (!input.trim()) {
+                          handleLoadSample();
+                        }
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded-[9px] border border-transparent cursor-pointer bg-transparent hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <code
+                          className="font-mono-code text-[12px] font-medium truncate"
+                          style={{ color: "var(--accent)" }}
+                        >
+                          {item.expression}
+                        </code>
+                        <span
+                          className="text-[11px] shrink-0"
+                          style={{ color: "var(--text-secondary)" }}
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                      <div
+                        className="text-[11px] mt-0.5"
+                        style={{ color: "var(--text-tertiary)" }}
+                      >
+                        {item.detail}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Row 3: Single Editor Viewport (editable doc kept mounted to preserve Undo history & folds) */}
+          <div className="glass-l3 flex-1 min-h-0 overflow-hidden relative">
+            <div
+              className="h-full w-full"
+              style={{
+                display: isFilterViewActive ? "none" : "block",
+                opacity: trimmedPath && queryError ? 0.65 : 1,
+                transition: "opacity 150ms ease",
+              }}
+            >
+              <CodeEditor
+                ref={docEditorRef}
+                value={input}
+                onChange={setInput}
+                onPaste={handlePaste}
+                errorLine={formatError?.line ?? null}
+                placeholder="在此粘贴或输入任意 JSON（支持压缩单行、转义字符串或 19 位雪花 ID）…"
+              />
+            </div>
+
+            {isFilterViewActive && (
+              <div
+                className="h-full w-full"
+                style={{
+                  opacity: isShowingStaleFilter ? 0.55 : 1,
+                  transition: "opacity 150ms ease",
+                }}
+              >
+                <CodeEditor
+                  ref={filterEditorRef}
+                  value={filterDisplayText}
+                  readOnly
+                  placeholder="无匹配结果"
+                />
+              </div>
+            )}
+
+            {/* In-place Error Overlay: zero layout shift while typing (UX-005, UX-008, BUG-011) */}
+            {activeAlertText && (
               <div
                 role="alert"
-                aria-live="polite"
-                className="rounded-[9px] px-2.5 py-1.5 text-[11.5px] flex items-center gap-1.5"
+                aria-live="assertive"
+                className="absolute bottom-2.5 left-3 right-3 z-20 rounded-[11px] px-3 py-2 flex items-center gap-2 text-[12px] shadow-md backdrop-blur-md"
                 style={{
                   background: "var(--status-error-bg)",
                   border: "1px solid var(--status-error-border)",
                   color: "var(--status-error-text)",
                 }}
               >
-                <AlertCircle size={13} className="shrink-0" aria-hidden="true" />
-                <p className="m-0 truncate select-text">{queryError}</p>
+                <AlertCircle
+                  size={14}
+                  className="shrink-0"
+                  aria-hidden="true"
+                />
+                <p className="m-0 flex-1 select-text leading-snug">
+                  {activeAlertText}
+                </p>
+                {queryError && !formatErrorText && (
+                  <button
+                    type="button"
+                    onClick={handleExitFilterView}
+                    className="glass-btn !h-6 !px-2 !text-[11px] shrink-0"
+                  >
+                    返回完整文档
+                  </button>
+                )}
               </div>
             )}
           </div>
 
-          {/* Floating Liquid Glass JSONPath Cheatsheet Popover (BUG-014: outside click & Esc) */}
-          {cheatsheetOpen && (
+          {/* Row 4: Compact Footer Status Bar (UX-013.4, UX-014) */}
+          <div className="flex items-center justify-between gap-2 px-1 text-[11.5px] shrink-0">
             <div
-              ref={cheatsheetRef}
-              role="dialog"
-              aria-label="常用 JSONPath 语法速查"
-              className="glass-l2 absolute right-3 top-12 z-30 w-[360px] max-w-[calc(100%-24px)] rounded-[14px] p-3 flex flex-col gap-2"
+              className="flex items-center gap-2 truncate"
+              style={{ color: "var(--text-tertiary)" }}
             >
-              <div className="flex items-center justify-between">
-                <span
-                  className="text-[12.5px] font-semibold"
-                  style={{ color: "var(--text-primary)" }}
-                >
-                  常用 JSONPath 语法速查（点击填入）
+              {isFilterViewActive ? (
+                <span>只读筛选视图 · 清空表达式或点击「返回编辑」回到完整文档</span>
+              ) : (
+                <span>
+                  {mode === "minify" ? "当前为压缩模式" : "编辑模式"} · 精准保留高精度数值 · 支持 ⌘Z 撤销
                 </span>
-                <button
-                  type="button"
-                  onClick={closeCheatsheet}
-                  aria-label="关闭速查浮层"
-                  className="w-6 h-6 rounded-full flex items-center justify-center border-none bg-transparent cursor-pointer"
-                  style={{ color: "var(--text-tertiary)" }}
-                >
-                  <X size={13} />
-                </button>
-              </div>
-
-              <div className="flex flex-col gap-1 max-h-[280px] overflow-y-auto">
-                {JSONPATH_EXAMPLES.map((item) => (
-                  <button
-                    key={item.expression}
-                    type="button"
-                    onClick={() => {
-                      setJsonPath(item.expression);
-                      setCheatsheetOpen(false);
-                      if (!input.trim()) {
-                        handleLoadSample();
-                      }
-                    }}
-                    className="w-full text-left px-2.5 py-1.5 rounded-[9px] border border-transparent cursor-pointer bg-transparent hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <code
-                        className="font-mono-code text-[12px] font-medium truncate"
-                        style={{ color: "var(--accent)" }}
-                      >
-                        {item.expression}
-                      </code>
-                      <span
-                        className="text-[11px] shrink-0"
-                        style={{ color: "var(--text-secondary)" }}
-                      >
-                        {item.label}
-                      </span>
-                    </div>
-                    <div
-                      className="text-[11px] mt-0.5"
-                      style={{ color: "var(--text-tertiary)" }}
-                    >
-                      {item.detail}
-                    </div>
-                  </button>
-                ))}
-              </div>
+              )}
             </div>
-          )}
 
-          {/* Output CodeMirror View (L3 high-readability frosted surface) */}
-          <div className="glass-l3 flex-1 min-h-0 overflow-hidden">
-            <CodeEditor
-              ref={outputEditorRef}
-              value={activeOutputText}
-              readOnly
-              placeholder="格式化或 JSONPath 筛选结果将实时展示在此处…"
-            />
+            {stats && !isFilterViewActive && (
+              <span
+                className="font-mono-code shrink-0"
+                style={{ color: "var(--text-secondary)" }}
+              >
+                {stats.lines} 行 · {formatByteSize(stats.bytes)}
+              </span>
+            )}
           </div>
         </section>
       </div>
+
+      <ActionToast notice={toast} onDismiss={dismissToast} />
     </div>
   );
 }

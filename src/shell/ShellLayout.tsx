@@ -10,7 +10,7 @@ import React, {
   useState,
 } from "react";
 import { Home, Monitor, Moon, Search, Sun, X } from "lucide-react";
-import { getToolModuleById } from "@/core/module-registry";
+import { getAllToolModules, getToolModuleById } from "@/core/module-registry";
 import { loadShellState, saveShellState } from "@/core/storage";
 import { isTauriRuntime } from "@/core/tauri-bridge";
 import { ToolActiveContext } from "@/core/tool-context";
@@ -86,7 +86,7 @@ export function ShellLayout() {
     loadShellState<ThemePreference>("theme", "auto"),
   );
   const [favorites, setFavorites] = useState<string[]>(() =>
-    loadShellState<string[]>("favorites", ["json-formatter", "json-diff"]),
+    loadShellState<string[]>("favorites", []),
   );
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string | "home">("home");
@@ -174,12 +174,23 @@ export function ShellLayout() {
             detail: { toolId: activeTab },
           }),
         );
+        return;
+      }
+
+      // Cmd/Ctrl + 1..9: quick open tool module by order (UX-003)
+      if (!e.shiftKey && !e.altKey && key >= "1" && key <= "9") {
+        const index = Number(key) - 1;
+        const mod = getAllToolModules()[index];
+        if (mod) {
+          e.preventDefault();
+          openTool(mod.id);
+        }
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeTab, closeTab]);
+  }, [activeTab, closeTab, openTool]);
 
   return (
     <div className="h-full w-full flex flex-col overflow-hidden">
@@ -261,29 +272,31 @@ export function ShellLayout() {
           })}
         </div>
 
-        {/* Center/Right Quick Search Pill */}
-        <button
-          type="button"
-          onClick={() => setSearchOpen(true)}
-          title="全局搜索工具 (⌘K)"
-          aria-label="全局搜索工具"
-          className="glass-btn !h-7.5 !px-2.5 shrink-0 gap-2"
-          style={{ color: "var(--text-secondary)" }}
-        >
-          <Search size={13.5} />
-          <span className="hidden md:inline text-[12px]">搜索工具</span>
-          <kbd
-            className="text-[10.5px] px-1 py-0.5 rounded font-mono-code"
-            style={{
-              background: "var(--segment-track)",
-              color: "var(--text-tertiary)",
-            }}
+        {/* Center/Right Quick Search Pill: hidden on Home to avoid duplicate search entry with Hero (UX-003) */}
+        {activeTab !== "home" && (
+          <button
+            type="button"
+            onClick={() => setSearchOpen(true)}
+            title="全局搜索工具 (⌘K)"
+            aria-label="全局搜索工具"
+            className="glass-btn !h-8 !px-2.5 shrink-0 gap-2"
+            style={{ color: "var(--text-secondary)" }}
           >
-            ⌘K
-          </kbd>
-        </button>
+            <Search size={13.5} />
+            <span className="hidden md:inline text-[12px]">搜索工具</span>
+            <kbd
+              className="text-[10.5px] px-1 py-0.5 rounded font-mono-code"
+              style={{
+                background: "var(--segment-track)",
+                color: "var(--text-tertiary)",
+              }}
+            >
+              ⌘K
+            </kbd>
+          </button>
+        )}
 
-        {/* Theme Switcher: Auto / Light / Dark */}
+        {/* Theme Switcher: Auto / Light / Dark (UX-011 larger hit target, BUG-009 radiogroup) */}
         <div
           className="glass-segment shrink-0"
           role="radiogroup"
@@ -297,9 +310,9 @@ export function ShellLayout() {
             title="跟随系统外观"
             data-active={themePref === "auto"}
             onClick={() => setThemePref("auto")}
-            className="glass-segment-item !px-2 !h-6"
+            className="glass-segment-item !px-2.5 !h-7"
           >
-            <Monitor size={13} />
+            <Monitor size={14} />
           </button>
           <button
             type="button"
@@ -309,9 +322,9 @@ export function ShellLayout() {
             title="浅色模式"
             data-active={themePref === "light"}
             onClick={() => setThemePref("light")}
-            className="glass-segment-item !px-2 !h-6"
+            className="glass-segment-item !px-2.5 !h-7"
           >
-            <Sun size={13} />
+            <Sun size={14} />
           </button>
           <button
             type="button"
@@ -321,9 +334,9 @@ export function ShellLayout() {
             title="深色模式"
             data-active={themePref === "dark"}
             onClick={() => setThemePref("dark")}
-            className="glass-segment-item !px-2 !h-6"
+            className="glass-segment-item !px-2.5 !h-7"
           >
-            <Moon size={13} />
+            <Moon size={14} />
           </button>
         </div>
       </header>

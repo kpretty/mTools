@@ -428,6 +428,9 @@ html:not(.is-tauri) body {
   font-family: var(--font-mono) !important;
   overflow: auto;
 }
+.cm-content {
+  padding-bottom: 44px;
+}
 .cm-gutters {
   background: var(--glass-l3-gutter-bg) !important;
   border-right: 1px solid var(--glass-l3-border) !important;
