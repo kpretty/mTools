@@ -35,8 +35,8 @@ docs/
 
 | `tool-id` | 功能名称 | 所属分类 | 目标版本 | 状态 | 需求文档 | 后端 Crate | 前端目录 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `json-formatter` | JSON 格式化与筛选 | `json`（JSON 工具） | v0.1 | 待开发 | [json-formatter.md](./modules/json-formatter.md) | `crates/tools/tool-json-format` | `src/modules/json-formatter/` |
-| `json-diff` | JSON 智能对比 | `json`（JSON 工具） | v0.1 | 待开发 | [json-diff.md](./modules/json-diff.md) | `crates/tools/tool-json-diff` | `src/modules/json-diff/` |
+| `json-formatter` | JSON 格式化与筛选 | `json`（JSON 工具） | v0.1 | 已上线 | [json-formatter.md](./modules/json-formatter.md) | `crates/tools/tool-json-format` | `src/modules/json-formatter/` |
+| `json-diff` | JSON 智能对比 | `json`（JSON 工具） | v0.1 | 已上线 | [json-diff.md](./modules/json-diff.md) | `crates/tools/tool-json-diff` | `src/modules/json-diff/` |
 
 > **状态流转约定**：`规划中` → `待开发` → `开发中` → `测试中` → `已上线`
 

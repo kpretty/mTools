@@ -5,7 +5,7 @@
 | **`tool-id`** | `json-diff` |
 | **所属分类** | `json`（JSON 工具） |
 | **目标版本** | `v0.1` |
-| **当前状态** | `待开发` |
+| **当前状态** | `已上线` |
 | **后端 Crate** | `crates/tools/tool-json-diff` |
 | **前端目录** | `src/modules/json-diff/` |
 | **导航卡片简介** | 类 Git Diff 彩色对比两段 JSON，支持忽略 Key 顺序与严格模式 |

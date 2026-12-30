@@ -5,7 +5,7 @@
 | **`tool-id`** | `json-formatter` |
 | **所属分类** | `json`（JSON 工具） |
 | **目标版本** | `v0.1` |
-| **当前状态** | `待开发` |
+| **当前状态** | `已上线` |
 | **后端 Crate** | `crates/tools/tool-json-format` |
 | **前端目录** | `src/modules/json-formatter/` |
 | **导航卡片简介** | 粘贴自动美化 JSON，支持语法校验与 JSONPath 实时筛选 |
