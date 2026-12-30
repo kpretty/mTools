@@ -11,31 +11,32 @@
 - **Apple 透明毛玻璃美学**：深度适配 macOS 液态玻璃 / 透明毛玻璃质感（原生窗口 Vibrancy + 多层半透明玻璃材质 + 细腻高光描边），完整支持浅色与深色模式。
 - **纯本地高性能处理**：所有解析、筛选与对比计算均在 Rust 本地执行，无需联网，兼顾大文本性能与数据隐私安全。
 
-### 首批内置模块（v0.1 MVP — JSON 工具集）
+### 内置功能模块
 
-| 模块 | 功能说明 |
-| :--- | :--- |
-| **JSON 格式化与筛选** | 粘贴 JSON 字符串自动校验并格式化美化，支持语法高亮、节点折叠、压缩/反转义，并内置 **JSONPath** 实时筛选能力。 |
-| **JSON 智能对比** | 粘贴两段 JSON 进行类 **Git Diff** 颜色高亮对比（支持并排/行内视图与差异跳转）。内置**不严格模式（默认，忽略 Key 顺序）**与**严格模式（校验 Key 顺序）**切换。 |
+| 模块 | 分类 | 功能说明 |
+| :--- | :--- | :--- |
+| **JSON 格式化与筛选** (`json-formatter`) | JSON 工具 | 粘贴 JSON 自动校验与美化，支持语法高亮、节点折叠、压缩/反转义、按 Key 排序与超长数值无损；内置 **JSONPath** 筛选，支持**按回车生效**及**基于当前真实 JSON 数据的实时关键词补全**（对象字段、递归 `..`、数组操作与 `[?(@.` 条件过滤）。 |
+| **JSON 智能对比** (`json-diff`) | JSON 工具 | 粘贴两段 JSON 进行类 **Git Diff** 颜色高亮对比（支持并排/行内视图、差异块跳转与折叠）。内置**不严格模式（默认，忽略 Key 顺序）**与**严格模式（校验 Key 顺序）**切换。 |
+| **时间戳转换** (`timestamp-converter`) | 时间转换 | 实时时间戳监控栏（秒/毫秒切换、暂停与复制）、全量 **IANA 时区**模糊搜索与夏令时支持、时间戳 ⇄ 日期双向自动识别转换，以及按行混合批量转换。 |
 
 ---
 
-## 推荐技术栈
+## 技术栈
 
-为兼顾 Rust 的高性能本地计算、完善的模块隔离以及苹果最新透明毛玻璃视觉表现，推荐采用以下技术选型：
+为兼顾 Rust 的高性能本地计算、完善的模块隔离以及苹果最新透明毛玻璃视觉表现，项目采用以下技术架构：
 
 | 层级 | 技术选型 | 说明 |
 | :--- | :--- | :--- |
-| **桌面框架** | [Tauri v2](https://v2.tauri.app/) | 轻量级 Rust 桌面应用框架，原生支持 macOS 窗口透明与 Vibrancy 扩展 |
+| **桌面框架** | [Tauri v2](https://v2.tauri.app/) | 轻量级 Rust 桌面应用框架，原生支持 macOS 窗口透明、原生菜单栏与 Vibrancy 扩展 |
 | **后端核心** | Rust (Cargo Workspace) | 按功能拆分为独立 Crate，统一实现 `ToolModule` Trait |
-| **JSON 引擎** | `serde_json` (`preserve_order`)、`serde_json_path`、`similar` | 高精度 JSON 解析、RFC 9535 JSONPath 查询与类 Git Diff 算法 |
-| **窗口毛玻璃** | `window-vibrancy` / macOS `NSVisualEffectView` | 实现原生窗口底层半透明模糊与自适应系统主题 |
-| **前端界面** | React 18+ / TypeScript / Vite / Tailwind CSS | 构建 Liquid Glass 风格导航卡片与响应式工具面板 |
-| **代码编辑器** | CodeMirror 6（或 Monaco Editor） | 提供 JSON 语法高亮、代码折叠、行号与 Diff 视图渲染 |
+| **核心引擎** | `serde_json` (`preserve_order` / `arbitrary_precision`)、`serde_json_path`、`similar`、`chrono` + `chrono-tz` | 无损精度 JSON 解析、RFC 9535 JSONPath 查询与智能补全、类 Git Diff 算法及全量 IANA 时区转换 |
+| **窗口毛玻璃** | `window-vibrancy` / macOS `NSVisualEffectView` | 实现原生窗口底层半透明模糊、自适应浅深色主题及 macOS 应用图标/About 面板适配 |
+| **前端界面** | React 18 / TypeScript / Vite / Tailwind CSS v4 | 构建 Liquid Glass 风格导航卡片、多标签工作台与响应式工具面板 |
+| **代码编辑器** | CodeMirror 6 | 提供 JSON 语法高亮、代码折叠、行号定位与 Diff 视图渲染 |
 
 ---
 
-## 推荐项目结构
+## 项目结构
 
 ```text
 mtools/
@@ -48,14 +49,18 @@ mtools/
 ├── crates/
 │   ├── mtools-core/                  # 核心抽象：ToolModule Trait、统一错误码、公共模型
 │   └── tools/                        # 【后端功能模块目录】新增功能在此添加独立 Crate
-│       ├── tool-json-format/         # 模块 1：JSON 格式化与 JSONPath 筛选引擎
-│       └── tool-json-diff/           # 模块 2：JSON 严格/不严格 Diff 引擎
-├── src-tauri/                        # Tauri 壳工程：窗口毛玻璃配置、IPC 注册、菜单栏
+│       ├── tool-json-format/         # 模块 1：JSON 格式化、JSONPath 筛选与实时补全引擎
+│       ├── tool-json-diff/           # 模块 2：JSON 严格/不严格 Diff 引擎
+│       └── tool-timestamp-converter/ # 模块 3：时间戳与 IANA 时区双向/批量转换引擎
+├── src-tauri/                        # Tauri 壳工程（产物名 mTools）：毛玻璃、IPC、原生菜单
 │   ├── Cargo.toml
+│   ├── tauri.conf.json
 │   └── src/
 │       ├── main.rs
+│       ├── lib.rs                    # 应用入口与 Tauri Command 挂载
+│       ├── menu.rs                   # macOS 原生菜单栏与 About mTools 面板配置
 │       ├── registry.rs               # 集中汇总各工具 Crate 的命令与元信息
-│       └── window.rs                 # macOS 透明毛玻璃窗口初始化
+│       └── window.rs                 # macOS 透明毛玻璃窗口与应用图标初始化
 └── src/                              # 前端源码
     ├── main.tsx
     ├── App.tsx
@@ -65,12 +70,17 @@ mtools/
     ├── core/
     │   └── module-registry.ts        # 基于 import.meta.glob 的前端模块自动发现机制
     └── modules/                      # 【前端功能模块目录】新增功能在此添加独立目录
-        ├── json-formatter/           # 模块 1 前端实现
+        ├── json-formatter/           # 模块 1 前端实现（含 JsonPathInput 智能补全）
         │   ├── manifest.ts           # 模块元信息（ID、分类、图标、路由组件）
-        │   └── index.tsx             # 独立页面与局部状态
-        └── json-diff/                # 模块 2 前端实现
+        │   ├── index.tsx             # 独立页面与局部状态
+        │   └── JsonPathInput.tsx     # JSONPath 回车生效与补全下拉浮层组件
+        ├── json-diff/                # 模块 2 前端实现
+        │   ├── manifest.ts
+        │   └── index.tsx
+        └── timestamp-converter/      # 模块 3 前端实现
             ├── manifest.ts
-            └── index.tsx
+            ├── index.tsx
+            └── TimezoneSelector.tsx  # IANA 时区模糊搜索选择器
 ```
 
 ---
@@ -116,12 +126,13 @@ pnpm tauri build
 本项目采用**平台基座规范 + 独立功能模块文档**的同构组织标准，完整入口见 **[docs/README.md](./docs/README.md)**：
 
 - **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [非功能与质量基线](./docs/platform/nfr.md)
-- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md)
+- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md)
 - **新增功能模板**：[docs/modules/_template.md](./docs/modules/_template.md)
 
 ---
 
 ## 迭代规划
 
-- **v0.1（MVP）**：搭建毛玻璃桌面主壳、自动发现模块架构、上线 `JSON 格式化与 JSONPath 筛选` 及 `JSON 智能对比`。
-- **v0.2+（规划中）**：按独立模块持续扩展编码/解码（Base64/URL/JWT）、时间戳转换、正则测试、文本 Diff 等开发常用小工具。
+- **v0.1（已上线）**：搭建 Apple Liquid Glass 桌面主壳与自动发现模块架构，上线 `JSON 格式化与筛选` 及 `JSON 智能对比`。
+- **v0.2（已上线）**：上线 `时间戳转换` 模块（IANA 时区搜索与批量转换）；优化 `JSON 格式化` 的 JSONPath 交互（回车生效 + 基于真实 JSON 数据的实时补全）；完善 macOS 原生应用图标、菜单栏与 About 面板体验。
+- **v0.3+（规划中）**：按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。

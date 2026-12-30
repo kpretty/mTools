@@ -5,7 +5,7 @@
 | **`tool-id`** | `timestamp-converter` |
 | **所属分类** | `time`（时间转换） |
 | **目标版本** | `v0.2` |
-| **当前状态** | `测试中` |
+| **当前状态** | `已上线` |
 | **后端 Crate** | `crates/tools/tool-timestamp-converter` |
 | **前端目录** | `src/modules/timestamp-converter/` |
 | **导航卡片简介** | 时间戳与日期双向互转，支持自动识别单位、时区搜索与批量转换 |
