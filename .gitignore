@@ -1,0 +1,22 @@
+# Rust / Cargo
+/target
+/src-tauri/target
+/src-tauri/gen/schemas
+**/*.rs.bk
+
+# Node / Frontend
+node_modules
+dist
+dist-ssr
+*.local
+
+# macOS / Editors
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

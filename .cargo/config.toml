@@ -1,0 +1,5 @@
+# Override legacy `git://` USTC registry protocol (retired) with modern sparse index
+# for environments where ~/.cargo/config sets `replace-with = 'ustc'`.
+# Has no effect on environments using the default crates.io registry.
+[source.ustc]
+registry = "sparse+https://mirrors.ustc.edu.cn/crates.io-index/"

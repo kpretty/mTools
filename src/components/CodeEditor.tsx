@@ -1,0 +1,214 @@
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+} from "react";
+import { EditorState, StateEffect, StateField } from "@codemirror/state";
+import {
+  Decoration,
+  type DecorationSet,
+  EditorView,
+  highlightActiveLine,
+  highlightActiveLineGutter,
+  keymap,
+  lineNumbers,
+  placeholder as cmPlaceholder,
+} from "@codemirror/view";
+import {
+  defaultKeymap,
+  history,
+  historyKeymap,
+  indentWithTab,
+} from "@codemirror/commands";
+import {
+  HighlightStyle,
+  bracketMatching,
+  codeFolding,
+  foldAll,
+  foldGutter,
+  foldKeymap,
+  indentOnInput,
+  syntaxHighlighting,
+  unfoldAll,
+} from "@codemirror/language";
+import { json } from "@codemirror/lang-json";
+import { tags } from "@lezer/highlight";
+
+export interface CodeEditorHandle {
+  foldAll: () => void;
+  unfoldAll: () => void;
+  focus: () => void;
+}
+
+interface CodeEditorProps {
+  value: string;
+  onChange?: (next: string) => void;
+  onPaste?: (nextFullText: string) => void;
+  readOnly?: boolean;
+  placeholder?: string;
+  errorLine?: number | null;
+  className?: string;
+}
+
+const setErrorLineEffect = StateEffect.define<number | null>();
+
+const errorLineField = StateField.define<DecorationSet>({
+  create() {
+    return Decoration.none;
+  },
+  update(decorations, tr) {
+    let next = decorations.map(tr.changes);
+    for (const effect of tr.effects) {
+      if (effect.is(setErrorLineEffect)) {
+        const lineNo = effect.value;
+        if (lineNo && lineNo >= 1 && lineNo <= tr.state.doc.lines) {
+          const line = tr.state.doc.line(lineNo);
+          next = Decoration.set([
+            Decoration.line({ class: "cm-error-line" }).range(line.from),
+          ]);
+        } else {
+          next = Decoration.none;
+        }
+      }
+    }
+    return next;
+  },
+  provide: (field) => EditorView.decorations.from(field),
+});
+
+const glassJsonHighlightStyle = HighlightStyle.define([
+  { tag: tags.propertyName, color: "var(--syn-key)", fontWeight: "500" },
+  { tag: tags.string, color: "var(--syn-string)" },
+  { tag: tags.number, color: "var(--syn-number)" },
+  { tag: tags.bool, color: "var(--syn-bool)", fontWeight: "500" },
+  { tag: tags.null, color: "var(--syn-null)", fontStyle: "italic" },
+  { tag: [tags.brace, tags.squareBracket, tags.punctuation, tags.separator], color: "var(--syn-punct)" },
+]);
+
+export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
+  function CodeEditor(
+    {
+      value,
+      onChange,
+      onPaste,
+      readOnly = false,
+      placeholder = "",
+      errorLine = null,
+      className = "",
+    },
+    ref,
+  ) {
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const viewRef = useRef<EditorView | null>(null);
+    const onChangeRef = useRef(onChange);
+    const onPasteRef = useRef(onPaste);
+    const isPastingRef = useRef(false);
+
+    onChangeRef.current = onChange;
+    onPasteRef.current = onPaste;
+
+    useImperativeHandle(ref, () => ({
+      foldAll: () => {
+        if (viewRef.current) foldAll(viewRef.current);
+      },
+      unfoldAll: () => {
+        if (viewRef.current) unfoldAll(viewRef.current);
+      },
+      focus: () => {
+        viewRef.current?.focus();
+      },
+    }));
+
+    useEffect(() => {
+      if (!containerRef.current) return;
+
+      const extensions = [
+        lineNumbers(),
+        foldGutter({
+          openText: "▾",
+          closedText: "▸",
+        }),
+        codeFolding(),
+        highlightActiveLineGutter(),
+        highlightActiveLine(),
+        bracketMatching(),
+        indentOnInput(),
+        history(),
+        json(),
+        syntaxHighlighting(glassJsonHighlightStyle),
+        errorLineField,
+        keymap.of([...defaultKeymap, ...historyKeymap, ...foldKeymap, indentWithTab]),
+        EditorState.readOnly.of(readOnly),
+        EditorView.editable.of(!readOnly),
+        EditorView.lineWrapping,
+        EditorView.domEventHandlers({
+          paste: () => {
+            isPastingRef.current = true;
+            return false;
+          },
+        }),
+        EditorView.updateListener.of((update) => {
+          if (!update.docChanged) return;
+          const nextDoc = update.state.doc.toString();
+          onChangeRef.current?.(nextDoc);
+          if (isPastingRef.current) {
+            isPastingRef.current = false;
+            onPasteRef.current?.(nextDoc);
+          }
+        }),
+      ];
+
+      if (placeholder) {
+        extensions.push(cmPlaceholder(placeholder));
+      }
+
+      const state = EditorState.create({
+        doc: value,
+        extensions,
+      });
+
+      const view = new EditorView({
+        state,
+        parent: containerRef.current,
+      });
+
+      viewRef.current = view;
+
+      return () => {
+        view.destroy();
+        viewRef.current = null;
+      };
+      // Recreate only if readOnly or placeholder changes
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [readOnly, placeholder]);
+
+    // Sync external value updates without losing cursor/scroll when equal
+    useEffect(() => {
+      const view = viewRef.current;
+      if (!view) return;
+      const current = view.state.doc.toString();
+      if (current !== value) {
+        view.dispatch({
+          changes: { from: 0, to: current.length, insert: value },
+        });
+      }
+    }, [value]);
+
+    // Sync error line highlight
+    useEffect(() => {
+      const view = viewRef.current;
+      if (!view) return;
+      view.dispatch({
+        effects: setErrorLineEffect.of(errorLine ?? null),
+      });
+    }, [errorLine, value]);
+
+    return (
+      <div
+        ref={containerRef}
+        className={`h-full w-full overflow-hidden rounded-[inherit] select-text ${className}`}
+      />
+    );
+  },
+);

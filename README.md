@@ -1,0 +1,121 @@
+# mTools
+
+基于 **Rust** 开发的现代化桌面端开发效率工具箱。应用打开即是一个类似网页导航的分类功能工作台，采用**苹果最新透明毛玻璃（Liquid Glass）**设计风格，底层采用**高内聚、零耦合的模块化架构**——每个功能都是独立模块，新增或修改任一功能均不影响其他模块。
+
+---
+
+## 核心特性
+
+- **导航式工作台**：打开即见清晰分类的功能入口卡片，支持快捷键全局搜索（`Cmd/Ctrl + K`）、收藏置顶与快速切换。
+- **独立模块化架构**：前后端均按功能拆分独立模块（Rust Cargo Workspace 独立 Crate + 前端自动注册模块），新增或迭代工具无需修改核心框架或其他工具代码。
+- **Apple 透明毛玻璃美学**：深度适配 macOS 液态玻璃 / 透明毛玻璃质感（原生窗口 Vibrancy + 多层半透明玻璃材质 + 细腻高光描边），完整支持浅色与深色模式。
+- **纯本地高性能处理**：所有解析、筛选与对比计算均在 Rust 本地执行，无需联网，兼顾大文本性能与数据隐私安全。
+
+### 首批内置模块（v0.1 MVP — JSON 工具集）
+
+| 模块 | 功能说明 |
+| :--- | :--- |
+| **JSON 格式化与筛选** | 粘贴 JSON 字符串自动校验并格式化美化，支持语法高亮、节点折叠、压缩/反转义，并内置 **JSONPath** 实时筛选能力。 |
+| **JSON 智能对比** | 粘贴两段 JSON 进行类 **Git Diff** 颜色高亮对比（支持并排/行内视图与差异跳转）。内置**不严格模式（默认，忽略 Key 顺序）**与**严格模式（校验 Key 顺序）**切换。 |
+
+---
+
+## 推荐技术栈
+
+为兼顾 Rust 的高性能本地计算、完善的模块隔离以及苹果最新透明毛玻璃视觉表现，推荐采用以下技术选型：
+
+| 层级 | 技术选型 | 说明 |
+| :--- | :--- | :--- |
+| **桌面框架** | [Tauri v2](https://v2.tauri.app/) | 轻量级 Rust 桌面应用框架，原生支持 macOS 窗口透明与 Vibrancy 扩展 |
+| **后端核心** | Rust (Cargo Workspace) | 按功能拆分为独立 Crate，统一实现 `ToolModule` Trait |
+| **JSON 引擎** | `serde_json` (`preserve_order`)、`serde_json_path`、`similar` | 高精度 JSON 解析、RFC 9535 JSONPath 查询与类 Git Diff 算法 |
+| **窗口毛玻璃** | `window-vibrancy` / macOS `NSVisualEffectView` | 实现原生窗口底层半透明模糊与自适应系统主题 |
+| **前端界面** | React 18+ / TypeScript / Vite / Tailwind CSS | 构建 Liquid Glass 风格导航卡片与响应式工具面板 |
+| **代码编辑器** | CodeMirror 6（或 Monaco Editor） | 提供 JSON 语法高亮、代码折叠、行号与 Diff 视图渲染 |
+
+---
+
+## 推荐项目结构
+
+```text
+mtools/
+├── README.md
+├── docs/
+│   └── PRD.md                        # 完整产品需求与技术规范文档
+├── Cargo.toml                        # Rust Workspace 根配置
+├── crates/
+│   ├── mtools-core/                  # 核心抽象：ToolModule Trait、统一错误码、公共模型
+│   └── tools/                        # 【后端功能模块目录】新增功能在此添加独立 Crate
+│       ├── tool-json-format/         # 模块 1：JSON 格式化与 JSONPath 筛选引擎
+│       └── tool-json-diff/           # 模块 2：JSON 严格/不严格 Diff 引擎
+├── src-tauri/                        # Tauri 壳工程：窗口毛玻璃配置、IPC 注册、菜单栏
+│   ├── Cargo.toml
+│   └── src/
+│       ├── main.rs
+│       ├── registry.rs               # 集中汇总各工具 Crate 的命令与元信息
+│       └── window.rs                 # macOS 透明毛玻璃窗口初始化
+└── src/                              # 前端源码
+    ├── main.tsx
+    ├── App.tsx
+    ├── styles/
+    │   └── glass-theme.css           # Apple 透明毛玻璃 Design Tokens（浅色/深色）
+    ├── shell/                        # 主壳层：导航首页、分类栏、全局搜索、标签页管理
+    ├── core/
+    │   └── module-registry.ts        # 基于 import.meta.glob 的前端模块自动发现机制
+    └── modules/                      # 【前端功能模块目录】新增功能在此添加独立目录
+        ├── json-formatter/           # 模块 1 前端实现
+        │   ├── manifest.ts           # 模块元信息（ID、分类、图标、路由组件）
+        │   └── index.tsx             # 独立页面与局部状态
+        └── json-diff/                # 模块 2 前端实现
+            ├── manifest.ts
+            └── index.tsx
+```
+
+---
+
+## 模块扩展规范（新增一个工具只需 3 步）
+
+本项目的核心工程原则是**新增或修改单个模块时，不侵入其他任何模块的代码**：
+
+1. **后端新增独立 Crate**：在 `crates/tools/tool-<name>/` 下创建新 Crate，实现 `mtools-core` 定义的 `ToolModule` Trait 并导出 Tauri Commands，仅在 `src-tauri/src/registry.rs` 中注册一次。
+2. **前端新增独立模块目录**：在 `src/modules/<tool-id>/` 下创建 `manifest.ts`（声明工具 ID、名称、所属分类、图标、搜索关键词与懒加载组件）与 `index.tsx`。
+3. **自动接入导航工作台**：前端 `src/core/module-registry.ts` 通过 `import.meta.glob('../modules/*/manifest.ts', { eager: true })` 自动扫描并挂载到对应分类的导航卡片与路由中，**无需手动修改导航页或全局路由表**。
+
+---
+
+## 快速开始（面向开发团队）
+
+### 环境要求
+
+- **Rust**：`1.80+`（推荐使用 `rustup` 管理）
+- **Node.js**：`20+` 与 `pnpm`（`9+`）
+- **macOS**：Xcode Command Line Tools（macOS 14+ 推荐，以获得最佳毛玻璃效果）
+
+### 本地开发
+
+```bash
+# 1. 安装前端依赖
+pnpm install
+
+# 2. 启动 Tauri 桌面端开发模式（前后端热更新）
+pnpm tauri dev
+
+# 3. 运行 Rust 单元测试（验证各工具 Crate 核心逻辑）
+cargo test --workspace
+
+# 4. 构建 macOS 发布包 (.app / .dmg)
+pnpm tauri build
+```
+
+---
+
+## 相关文档
+
+- **[产品需求与技术规范文档 (docs/PRD.md)](./docs/PRD.md)**：包含详细的模块化契约、Apple 透明毛玻璃视觉规范、JSON 格式化与 JSONPath 需求、JSON 严格/不严格 Diff 规则、IPC 接口定义及 QA 验收标准。
+
+---
+
+## 迭代规划
+
+- **v0.1（MVP）**：搭建毛玻璃桌面主壳、自动发现模块架构、上线 `JSON 格式化与 JSONPath 筛选` 及 `JSON 智能对比`。
+- **v0.2+（规划中）**：按独立模块持续扩展编码/解码（Base64/URL/JWT）、时间戳转换、正则测试、文本 Diff 等开发常用小工具。
