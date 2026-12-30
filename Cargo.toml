@@ -4,6 +4,7 @@ members = [
     "crates/mtools-core",
     "crates/tools/tool-json-format",
     "crates/tools/tool-json-diff",
+    "crates/tools/tool-timestamp-converter",
     "src-tauri",
 ]
 
@@ -14,6 +15,8 @@ authors = ["mTools Team"]
 license = "MIT"
 
 [workspace.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+chrono-tz = "0.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 serde_json_path = "0.7"
@@ -22,3 +25,4 @@ thiserror = "2"
 mtools-core = { path = "crates/mtools-core" }
 tool-json-format = { path = "crates/tools/tool-json-format" }
 tool-json-diff = { path = "crates/tools/tool-json-diff" }
+tool-timestamp-converter = { path = "crates/tools/tool-timestamp-converter" }

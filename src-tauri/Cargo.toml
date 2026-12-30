@@ -17,6 +17,7 @@ tauri-build = { version = "2", features = [] }
 mtools-core.workspace = true
 tool-json-format.workspace = true
 tool-json-diff.workspace = true
+tool-timestamp-converter.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["macos-private-api"] }

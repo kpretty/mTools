@@ -5,6 +5,7 @@ export type ToolCategoryId = "json" | "encoding" | "text" | "time" | "other";
 export type ToolIconName =
   | "braces"
   | "git-compare"
+  | "clock"
   | "code"
   | "sparkles"
   | "terminal";

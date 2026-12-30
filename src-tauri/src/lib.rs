@@ -14,6 +14,9 @@ pub fn run() {
             registry::json_query_path,
             registry::json_diff,
             registry::json_diff_format_side,
+            registry::timestamp_list_timezones,
+            registry::timestamp_convert,
+            registry::timestamp_batch_convert,
         ])
         .run(tauri::generate_context!())
         .expect("error while running mTools desktop application");

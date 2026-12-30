@@ -7,6 +7,11 @@ use tool_json_format::{
     format_json, query_json_path, JsonFormatRequest, JsonFormatResponse, JsonFormatTool,
     JsonPathQueryRequest, JsonPathQueryResponse,
 };
+use tool_timestamp_converter::{
+    batch_convert_timestamps, convert_timestamp, list_timezones, TimestampBatchRequest,
+    TimestampBatchResponse, TimestampConvertRequest, TimestampConvertResponse,
+    TimestampConverterTool, TimezoneOption,
+};
 
 /// Central registry for all independent backend tool crates.
 ///
@@ -14,7 +19,11 @@ use tool_json_format::{
 /// 1. Creating `crates/tools/tool-<name>/` implementing `mtools_core::ToolModule`
 /// 2. Registering its module instance and IPC commands here (no other tool crate needs edits).
 pub fn registered_modules() -> Vec<Box<dyn ToolModule>> {
-    vec![Box::new(JsonFormatTool), Box::new(JsonDiffTool)]
+    vec![
+        Box::new(JsonFormatTool),
+        Box::new(JsonDiffTool),
+        Box::new(TimestampConverterTool),
+    ]
 }
 
 #[tauri::command]
@@ -49,17 +58,35 @@ pub fn json_diff_format_side(input: String, indent: IndentStyle) -> FormatSingle
     format_side_json(&input, indent)
 }
 
+// --- Module 3: tool-timestamp-converter ---
+
+#[tauri::command]
+pub fn timestamp_list_timezones() -> Vec<TimezoneOption> {
+    list_timezones()
+}
+
+#[tauri::command]
+pub fn timestamp_convert(request: TimestampConvertRequest) -> TimestampConvertResponse {
+    convert_timestamp(request)
+}
+
+#[tauri::command]
+pub fn timestamp_batch_convert(request: TimestampBatchRequest) -> TimestampBatchResponse {
+    batch_convert_timestamps(request)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::HashSet;
 
     #[test]
-    fn registry_contains_unique_mvp_modules() {
+    fn registry_contains_unique_modules() {
         let modules = registered_modules();
-        assert_eq!(modules.len(), 2);
+        assert_eq!(modules.len(), 3);
         let ids: HashSet<&'static str> = modules.iter().map(|m| m.metadata().id).collect();
         assert!(ids.contains("json-formatter"));
         assert!(ids.contains("json-diff"));
+        assert!(ids.contains("timestamp-converter"));
     }
 }

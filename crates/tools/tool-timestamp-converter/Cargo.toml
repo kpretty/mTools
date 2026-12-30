@@ -1,0 +1,12 @@
+[package]
+name = "tool-timestamp-converter"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+chrono.workspace = true
+chrono-tz.workspace = true
+mtools-core.workspace = true
+serde.workspace = true

@@ -16,7 +16,8 @@ docs/
 └── modules/                      # 【独立功能模块需求】1 个工具 = 1 份独立文档
     ├── _template.md              # 新增功能模块的标准 PRD 模板
     ├── json-formatter.md         # JSON 格式化与 JSONPath 筛选
-    └── json-diff.md              # JSON 智能对比（严格 / 不严格模式）
+    ├── json-diff.md              # JSON 智能对比（严格 / 不严格模式）
+    └── timestamp-converter.md    # 时间戳与日期双向转换（时区 / 批量）
 ```
 
 ---
@@ -37,6 +38,7 @@ docs/
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `json-formatter` | JSON 格式化与筛选 | `json`（JSON 工具） | v0.1 | 已上线 | [json-formatter.md](./modules/json-formatter.md) | `crates/tools/tool-json-format` | `src/modules/json-formatter/` |
 | `json-diff` | JSON 智能对比 | `json`（JSON 工具） | v0.1 | 已上线 | [json-diff.md](./modules/json-diff.md) | `crates/tools/tool-json-diff` | `src/modules/json-diff/` |
+| `timestamp-converter` | 时间戳转换 | `time`（时间转换） | v0.2 | 测试中 | [timestamp-converter.md](./modules/timestamp-converter.md) | `crates/tools/tool-timestamp-converter` | `src/modules/timestamp-converter/` |
 
 > **状态流转约定**：`规划中` → `待开发` → `开发中` → `测试中` → `已上线`
 
