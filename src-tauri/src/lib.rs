@@ -1,10 +1,13 @@
+mod menu;
 mod registry;
 mod window;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .menu(menu::build_app_menu)
         .setup(|app| {
+            window::apply_macos_app_icon();
             window::apply_glass_window_effect(app);
             Ok(())
         })
@@ -12,6 +15,7 @@ pub fn run() {
             registry::list_tool_modules,
             registry::json_format,
             registry::json_query_path,
+            registry::json_suggest_path,
             registry::json_diff,
             registry::json_diff_format_side,
             registry::timestamp_list_timezones,

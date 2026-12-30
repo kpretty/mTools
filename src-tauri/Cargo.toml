@@ -1,5 +1,5 @@
 [package]
-name = "mtools-app"
+name = "mTools"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
@@ -7,7 +7,7 @@ license.workspace = true
 description = "mTools - Modular Rust Desktop Developer Toolbox"
 
 [lib]
-name = "mtools_app_lib"
+name = "mtools_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -22,3 +22,8 @@ serde.workspace = true
 serde_json.workspace = true
 tauri = { version = "2", features = ["macos-private-api"] }
 window-vibrancy = "0.6"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSImage"] }
+objc2-foundation = { version = "0.3", features = ["NSData"] }

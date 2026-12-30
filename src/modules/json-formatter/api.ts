@@ -42,6 +42,34 @@ export interface JsonPathQueryResponse {
   };
 }
 
+export type JsonPathSuggestionKind =
+  | "key"
+  | "recursiveKey"
+  | "operator"
+  | "value";
+
+export interface JsonPathSuggestRequest {
+  input: string;
+  expression: string;
+  cursor?: number;
+}
+
+export interface JsonPathSuggestItem {
+  label: string;
+  insertText: string;
+  kind: JsonPathSuggestionKind;
+  valueType?: string;
+  detail?: string;
+  replaceStart: number;
+  replaceEnd: number;
+}
+
+export interface JsonPathSuggestResponse {
+  ok: boolean;
+  autoHighlight: boolean;
+  items: JsonPathSuggestItem[];
+}
+
 export function callJsonFormat(
   request: JsonFormatRequest,
 ): Promise<JsonFormatResponse> {
@@ -52,4 +80,12 @@ export function callJsonPathQuery(
   request: JsonPathQueryRequest,
 ): Promise<JsonPathQueryResponse> {
   return invokeBackend<JsonPathQueryResponse>("json_query_path", { request });
+}
+
+export function callJsonPathSuggest(
+  request: JsonPathSuggestRequest,
+): Promise<JsonPathSuggestResponse> {
+  return invokeBackend<JsonPathSuggestResponse>("json_suggest_path", {
+    request,
+  });
 }

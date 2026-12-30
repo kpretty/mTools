@@ -1,5 +1,28 @@
 use tauri::{Manager, Runtime};
 
+/// Set the macOS `NSApplication` icon explicitly from the bundled high-res PNG so
+/// Dock, Cmd+Tab switcher, and the native About panel always display the mTools app icon
+/// (including during unbundled `tauri dev` sessions).
+pub fn apply_macos_app_icon() {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::AnyThread;
+        use objc2_app_kit::{NSApplication, NSImage};
+        use objc2_foundation::{MainThreadMarker, NSData};
+
+        if let Some(mtm) = MainThreadMarker::new() {
+            let icon_bytes = include_bytes!("../icons/icon.png");
+            let data = NSData::with_bytes(icon_bytes);
+            if let Some(image) = NSImage::initWithData(NSImage::alloc(), &data) {
+                let ns_app = NSApplication::sharedApplication(mtm);
+                unsafe {
+                    ns_app.setApplicationIconImage(Some(&image));
+                }
+            }
+        }
+    }
+}
+
 /// Initialize native OS translucent vibrancy / glass window effects.
 ///
 /// - macOS: applies `NSVisualEffectView` under-window vibrancy behind the transparent WebView.

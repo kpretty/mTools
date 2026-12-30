@@ -8,7 +8,6 @@ import {
   ChevronsUpDown,
   Copy,
   FileCode2,
-  Filter,
   HelpCircle,
   Minimize2,
   MoreHorizontal,
@@ -28,6 +27,7 @@ import {
   type JsonIndent,
 } from "./api";
 import { JSONPATH_EXAMPLES, RAW_SAMPLE_JSON } from "./cheatsheet";
+import { JsonPathInput } from "./JsonPathInput";
 
 const TOOL_ID = "json-formatter";
 
@@ -44,15 +44,6 @@ const DEFAULT_PREFS: FormatterPrefs = {
   sortKeys: false,
   unwrapSingle: false,
 };
-
-/**
- * Normalize macOS smart curly quotes (`‘’“”`) back to ASCII quotes (`''""`)
- * so RFC 9535 bracket expressions like `$['key']` / `$["key"]` work reliably
- * in macOS WKWebView regardless of system Smart Quotes settings (BUG-001).
- */
-function normalizeSmartQuotes(value: string): string {
-  return value.replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"');
-}
 
 /** Format byte size into human-readable Chinese string (UX-013). */
 function formatByteSize(bytes: number): string {
@@ -107,8 +98,9 @@ export default function JsonFormatterModule() {
     null,
   );
 
-  // JSONPath state (UX-008, UX-014)
+  // JSONPath state (UX-008, UX-014, v0.2 Enter-to-apply + autocomplete)
   const [jsonPath, setJsonPath] = useState<string>("");
+  const [appliedJsonPath, setAppliedJsonPath] = useState<string>("");
   const [queryOutput, setQueryOutput] = useState<string | null>(null);
   const [matchCount, setMatchCount] = useState<number | null>(null);
   const [queryError, setQueryError] = useState<string | null>(null);
@@ -262,35 +254,52 @@ export default function JsonFormatterModule() {
     return () => window.clearTimeout(timer);
   }, [input, runFormat]);
 
-  // Reset cached valid JSONPath result when document changes or expression is cleared
-  useEffect(() => {
-    if (!jsonPath.trim()) {
-      setLastValidQuery(null);
-    }
-  }, [jsonPath]);
-
+  // Reset cached valid JSONPath result when document changes
   useEffect(() => {
     setLastValidQuery(null);
   }, [input]);
 
-  // Execute JSONPath query with 150ms debounce when expression is non-empty
-  useEffect(() => {
-    const trimmed = jsonPath.trim();
-    if (!trimmed || !input.trim() || formatError) {
-      setQueryOutput(null);
-      setMatchCount(null);
-      setQueryError(null);
-      return;
-    }
+  // Execute JSONPath query explicitly (only on Enter / Execute button / Cheatsheet click / active-query formatting changes)
+  const executeJsonPathQuery = useCallback(
+    async (
+      rawExpression: string,
+      opts?: {
+        docText?: string;
+        indent?: JsonIndent;
+        unwrapSingle?: boolean;
+      },
+    ) => {
+      const trimmed = rawExpression.trim();
+      const targetDoc = opts?.docText ?? input;
+      const targetIndent = opts?.indent ?? prefs.indent;
+      const targetUnwrap = opts?.unwrapSingle ?? prefs.unwrapSingle;
 
-    const seq = ++querySeqRef.current;
-    const timer = window.setTimeout(async () => {
+      if (!trimmed) {
+        querySeqRef.current += 1;
+        setAppliedJsonPath("");
+        setQueryOutput(null);
+        setMatchCount(null);
+        setQueryError(null);
+        setLastValidQuery(null);
+        return;
+      }
+
+      setAppliedJsonPath(trimmed);
+
+      if (!targetDoc.trim()) {
+        setQueryOutput(null);
+        setMatchCount(null);
+        setQueryError(null);
+        return;
+      }
+
+      const seq = ++querySeqRef.current;
       try {
         const resp = await callJsonPathQuery({
-          input,
+          input: targetDoc,
           expression: trimmed,
-          indent: prefs.indent,
-          unwrapSingle: prefs.unwrapSingle,
+          indent: targetIndent,
+          unwrapSingle: targetUnwrap,
         });
         if (seq !== querySeqRef.current) return;
 
@@ -310,15 +319,18 @@ export default function JsonFormatterModule() {
         setQueryOutput(null);
         setQueryError(err instanceof Error ? err.message : String(err));
       }
-    }, 150);
+    },
+    [input, prefs.indent, prefs.unwrapSingle],
+  );
 
-    return () => window.clearTimeout(timer);
-  }, [jsonPath, input, formatError, prefs.indent, prefs.unwrapSingle]);
-
-  const trimmedPath = jsonPath.trim();
-  const isShowingValidFilter = Boolean(trimmedPath && queryOutput !== null);
+  const trimmedDraftPath = jsonPath.trim();
+  const trimmedAppliedPath = appliedJsonPath.trim();
+  const hasPendingPathChange = trimmedDraftPath !== trimmedAppliedPath;
+  const isShowingValidFilter = Boolean(
+    trimmedAppliedPath && queryOutput !== null,
+  );
   const isShowingStaleFilter = Boolean(
-    trimmedPath && queryError && lastValidQuery !== null,
+    trimmedAppliedPath && queryError && lastValidQuery !== null,
   );
   // Single editor switches into read-only filter view whenever a valid or previous-valid JSONPath result is displayed (UX-014, UX-008)
   const isFilterViewActive = isShowingValidFilter || isShowingStaleFilter;
@@ -387,6 +399,18 @@ export default function JsonFormatterModule() {
         indent: nextIndent,
         syncInput: true,
       });
+      if (trimmedAppliedPath) {
+        void executeJsonPathQuery(trimmedAppliedPath, { indent: nextIndent });
+      }
+    }
+  };
+
+  const handleToggleUnwrapSingle = (nextUnwrap: boolean) => {
+    updatePrefs({ unwrapSingle: nextUnwrap });
+    if (trimmedAppliedPath && input.trim() && !formatError) {
+      void executeJsonPathQuery(trimmedAppliedPath, {
+        unwrapSingle: nextUnwrap,
+      });
     }
   };
 
@@ -416,13 +440,21 @@ export default function JsonFormatterModule() {
     }
   };
 
-  const handleLoadSample = () => {
+  const handleLoadSample = (opts?: { keepQuery?: boolean }) => {
     const prevInput = input;
     const prevJsonPath = jsonPath;
+    const prevAppliedPath = appliedJsonPath;
     const hadContent = Boolean(prevInput.trim());
 
     setMode("pretty");
     setInput(RAW_SAMPLE_JSON);
+    if (!opts?.keepQuery) {
+      setAppliedJsonPath("");
+      setQueryOutput(null);
+      setMatchCount(null);
+      setQueryError(null);
+      setLastValidQuery(null);
+    }
     void runFormat(RAW_SAMPLE_JSON, { mode: "pretty", syncInput: true });
 
     if (hadContent) {
@@ -433,6 +465,15 @@ export default function JsonFormatterModule() {
         onAction: () => {
           setInput(prevInput);
           setJsonPath(prevJsonPath);
+          if (prevAppliedPath) {
+            void executeJsonPathQuery(prevAppliedPath, { docText: prevInput });
+          } else {
+            setAppliedJsonPath("");
+            setQueryOutput(null);
+            setMatchCount(null);
+            setQueryError(null);
+            setLastValidQuery(null);
+          }
         },
       });
     }
@@ -441,12 +482,15 @@ export default function JsonFormatterModule() {
   const handleClear = () => {
     const prevInput = input;
     const prevJsonPath = jsonPath;
-    if (!prevInput && !prevJsonPath) return;
+    const prevAppliedPath = appliedJsonPath;
+    if (!prevInput && !prevJsonPath && !prevAppliedPath) return;
 
+    querySeqRef.current += 1;
     setInput("");
     setFormatError(null);
     setStats(null);
     setJsonPath("");
+    setAppliedJsonPath("");
     setQueryOutput(null);
     setMatchCount(null);
     setQueryError(null);
@@ -459,16 +503,21 @@ export default function JsonFormatterModule() {
       onAction: () => {
         setInput(prevInput);
         setJsonPath(prevJsonPath);
+        if (prevAppliedPath && prevInput.trim()) {
+          void executeJsonPathQuery(prevAppliedPath, { docText: prevInput });
+        }
       },
     });
   };
 
-  const handleJsonPathChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setJsonPath(normalizeSmartQuotes(e.target.value));
-  };
-
   const handleExitFilterView = () => {
+    querySeqRef.current += 1;
     setJsonPath("");
+    setAppliedJsonPath("");
+    setQueryOutput(null);
+    setMatchCount(null);
+    setQueryError(null);
+    setLastValidQuery(null);
     requestAnimationFrame(() => docEditorRef.current?.focus());
   };
 
@@ -496,7 +545,7 @@ export default function JsonFormatterModule() {
         }：${formatError.message}`
       : null;
 
-  const queryHint = queryError ? getJsonPathHint(trimmedPath) : null;
+  const queryHint = queryError ? getJsonPathHint(trimmedAppliedPath) : null;
   const queryErrorText = queryError
     ? `JSONPath 语法错误${
         isShowingStaleFilter
@@ -512,7 +561,7 @@ export default function JsonFormatterModule() {
     <div className="h-full w-full flex flex-col overflow-hidden p-3.5">
       <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col gap-3">
         {/* Top Transformation & Options Toolbar (UX-002, UX-006, UX-014) */}
-        <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0 relative z-20">
+        <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0 relative z-30">
           {/* Explicit Pretty / Minify Segmented Control (UX-006, BUG-009) */}
           <div
             className="glass-segment"
@@ -661,9 +710,7 @@ export default function JsonFormatterModule() {
                   <input
                     type="checkbox"
                     checked={prefs.unwrapSingle}
-                    onChange={(e) =>
-                      updatePrefs({ unwrapSingle: e.target.checked })
-                    }
+                    onChange={(e) => handleToggleUnwrapSingle(e.target.checked)}
                     className="mt-0.5"
                   />
                 </label>
@@ -715,7 +762,7 @@ export default function JsonFormatterModule() {
                 >
                   {matchCount > 0 ? `匹配 ${matchCount} 项` : "无匹配结果"}
                 </output>
-              ) : trimmedPath && queryError ? (
+              ) : trimmedAppliedPath && queryError ? (
                 <span
                   className="text-[11px] font-medium px-2 py-0.5 rounded-full"
                   style={{
@@ -741,13 +788,25 @@ export default function JsonFormatterModule() {
                   {formatError ? "语法错误" : "语法有效"}
                 </span>
               ) : null}
+
+              {hasPendingPathChange && (trimmedDraftPath || trimmedAppliedPath) && !formatError && input.trim() && (
+                <span
+                  className="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                  style={{
+                    background: "var(--accent-soft)",
+                    color: "var(--accent)",
+                  }}
+                >
+                  {trimmedDraftPath ? "按 Enter 执行筛选" : "按 Enter 返回完整文档"}
+                </span>
+              )}
             </div>
 
             {/* Co-located Document Actions */}
             <div className="flex items-center flex-wrap gap-1.5">
               <button
                 type="button"
-                onClick={handleLoadSample}
+                onClick={() => handleLoadSample()}
                 className="glass-btn !h-7.5 !text-[12px]"
                 title="载入包含 19 位长整型 ID 与嵌套数组的示例数据"
               >
@@ -758,7 +817,7 @@ export default function JsonFormatterModule() {
               <button
                 type="button"
                 onClick={handleClear}
-                disabled={!input && !jsonPath}
+                disabled={!input && !jsonPath && !appliedJsonPath}
                 className="glass-btn !h-7.5 !text-[12px]"
                 title="清空文档与筛选（支持撤销）"
               >
@@ -809,46 +868,25 @@ export default function JsonFormatterModule() {
             </div>
           </div>
 
-          {/* Row 2: JSONPath Filter Bar (BUG-001, BUG-010, BUG-014, UX-013.5) */}
-          <div className="flex items-center gap-1.5 shrink-0 relative">
-            <div className="relative flex-1 flex items-center">
-              <Filter
-                size={13.5}
-                aria-hidden="true"
-                className="absolute left-3 pointer-events-none"
-                style={{ color: "var(--text-tertiary)" }}
-              />
-              <input
-                value={jsonPath}
-                onChange={handleJsonPathChange}
-                aria-label="JSONPath 筛选表达式"
-                autoCorrect="off"
-                autoCapitalize="off"
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="输入 JSONPath 筛选，例如 $.store.book[*].author（留空则编辑完整文档）"
-                className="glass-input font-mono-code w-full !pl-8 !pr-7 !text-[12.5px]"
-              />
-              {jsonPath && (
-                <button
-                  type="button"
-                  onClick={handleExitFilterView}
-                  title="清空 JSONPath"
-                  aria-label="清空 JSONPath"
-                  className="absolute right-2 w-5 h-5 rounded-full flex items-center justify-center border-none bg-transparent cursor-pointer"
-                  style={{ color: "var(--text-tertiary)" }}
-                >
-                  <X size={12.5} />
-                </button>
-              )}
-            </div>
+          {/* Row 2: JSONPath Filter Bar with Enter-to-Apply & Real-Data Autocomplete (v0.2) */}
+          <div className="flex items-center gap-1.5 shrink-0 relative z-20">
+            <JsonPathInput
+              value={jsonPath}
+              appliedValue={appliedJsonPath}
+              documentText={input}
+              documentHasError={Boolean(formatError)}
+              onChange={setJsonPath}
+              onSubmit={(expr) => {
+                void executeJsonPathQuery(expr);
+              }}
+              onClear={handleExitFilterView}
+              onFocusInput={closeCheatsheet}
+            />
 
             <button
               type="button"
               aria-pressed={prefs.unwrapSingle}
-              onClick={() =>
-                updatePrefs({ unwrapSingle: !prefs.unwrapSingle })
-              }
+              onClick={() => handleToggleUnwrapSingle(!prefs.unwrapSingle)}
               className={`glass-btn !h-8 !text-[12px] ${
                 prefs.unwrapSingle ? "glass-btn-active" : ""
               }`}
@@ -907,7 +945,12 @@ export default function JsonFormatterModule() {
                         setJsonPath(item.expression);
                         setCheatsheetOpen(false);
                         if (!input.trim()) {
-                          handleLoadSample();
+                          handleLoadSample({ keepQuery: true });
+                          void executeJsonPathQuery(item.expression, {
+                            docText: RAW_SAMPLE_JSON,
+                          });
+                        } else {
+                          void executeJsonPathQuery(item.expression);
                         }
                       }}
                       className="w-full text-left px-2.5 py-1.5 rounded-[9px] border border-transparent cursor-pointer bg-transparent hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
@@ -940,12 +983,12 @@ export default function JsonFormatterModule() {
           </div>
 
           {/* Row 3: Single Editor Viewport (editable doc kept mounted to preserve Undo history & folds) */}
-          <div className="glass-l3 flex-1 min-h-0 overflow-hidden relative">
+          <div className="glass-l3 flex-1 min-h-0 overflow-hidden relative z-10">
             <div
               className="h-full w-full"
               style={{
                 display: isFilterViewActive ? "none" : "block",
-                opacity: trimmedPath && queryError ? 0.65 : 1,
+                opacity: trimmedAppliedPath && queryError ? 0.65 : 1,
                 transition: "opacity 150ms ease",
               }}
             >
@@ -1016,7 +1059,9 @@ export default function JsonFormatterModule() {
               style={{ color: "var(--text-tertiary)" }}
             >
               {isFilterViewActive ? (
-                <span>只读筛选视图 · 清空表达式或点击「返回编辑」回到完整文档</span>
+                <span>
+                  只读筛选视图（{trimmedAppliedPath}）· 修改表达式后按 Enter 更新，或点击「返回编辑」回到完整文档
+                </span>
               ) : (
                 <span>
                   {mode === "minify" ? "当前为压缩模式" : "编辑模式"} · 精准保留高精度数值 · 支持 ⌘Z 撤销

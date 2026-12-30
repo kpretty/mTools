@@ -1,3 +1,10 @@
+mod suggest;
+
+pub use suggest::{
+    suggest_json_path, JsonPathSuggestItem, JsonPathSuggestRequest, JsonPathSuggestResponse,
+    JsonPathSuggestionKind,
+};
+
 use mtools_core::{IndentStyle, ToolMetadata, ToolModule};
 use serde::{Deserialize, Serialize};
 use serde_json::ser::{PrettyFormatter, Serializer};
@@ -13,7 +20,7 @@ impl ToolModule for JsonFormatTool {
             id: "json-formatter",
             name: "JSON 格式化与筛选",
             category: "json",
-            description: "自动格式化校验、压缩反转义与 JSONPath 实时筛选",
+            description: "自动格式化校验、压缩反转义与 JSONPath 智能补全筛选",
             version: env!("CARGO_PKG_VERSION"),
         }
     }

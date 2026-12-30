@@ -4,8 +4,9 @@ use tool_json_diff::{
     JsonDiffTool,
 };
 use tool_json_format::{
-    format_json, query_json_path, JsonFormatRequest, JsonFormatResponse, JsonFormatTool,
-    JsonPathQueryRequest, JsonPathQueryResponse,
+    format_json, query_json_path, suggest_json_path, JsonFormatRequest, JsonFormatResponse,
+    JsonFormatTool, JsonPathQueryRequest, JsonPathQueryResponse, JsonPathSuggestRequest,
+    JsonPathSuggestResponse,
 };
 use tool_timestamp_converter::{
     batch_convert_timestamps, convert_timestamp, list_timezones, TimestampBatchRequest,
@@ -44,6 +45,11 @@ pub fn json_format(request: JsonFormatRequest) -> JsonFormatResponse {
 #[tauri::command]
 pub fn json_query_path(request: JsonPathQueryRequest) -> JsonPathQueryResponse {
     query_json_path(request)
+}
+
+#[tauri::command]
+pub fn json_suggest_path(request: JsonPathSuggestRequest) -> JsonPathSuggestResponse {
+    suggest_json_path(request)
 }
 
 // --- Module 2: tool-json-diff ---
