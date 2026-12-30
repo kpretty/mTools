@@ -41,7 +41,9 @@
 mtools/
 ├── README.md
 ├── docs/
-│   └── PRD.md                        # 完整产品需求与技术规范文档
+│   ├── README.md                     # 文档规范、总索引与模块状态表
+│   ├── platform/                     # 平台基座规范（架构、毛玻璃视觉、非功能基线）
+│   └── modules/                      # 独立功能模块 PRD（含 _template.md 模板）
 ├── Cargo.toml                        # Rust Workspace 根配置
 ├── crates/
 │   ├── mtools-core/                  # 核心抽象：ToolModule Trait、统一错误码、公共模型
@@ -111,7 +113,11 @@ pnpm tauri build
 
 ## 相关文档
 
-- **[产品需求与技术规范文档 (docs/PRD.md)](./docs/PRD.md)**：包含详细的模块化契约、Apple 透明毛玻璃视觉规范、JSON 格式化与 JSONPath 需求、JSON 严格/不严格 Diff 规则、IPC 接口定义及 QA 验收标准。
+本项目采用**平台基座规范 + 独立功能模块文档**的同构组织标准，完整入口见 **[docs/README.md](./docs/README.md)**：
+
+- **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [非功能与质量基线](./docs/platform/nfr.md)
+- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md)
+- **新增功能模板**：[docs/modules/_template.md](./docs/modules/_template.md)
 
 ---
 
