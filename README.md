@@ -22,6 +22,25 @@
 
 ---
 
+## 产品功能截图
+
+### 导航工作台首页
+![mTools 导航工作台首页](./docs/assets/screenshots/home-dashboard.png)
+
+### JSON 格式化与筛选
+![JSON 格式化与筛选](./docs/assets/screenshots/json-formatter.png)
+
+### JSON 智能对比
+![JSON 智能对比](./docs/assets/screenshots/json-diff.png)
+
+### 时间戳转换
+![时间戳转换](./docs/assets/screenshots/timestamp-converter.png)
+
+### SQL 美化（Spark / Hive / Impala）
+![SQL 美化](./docs/assets/screenshots/sql-formatter.png)
+
+---
+
 ## 技术栈
 
 为兼顾 Rust 的高性能本地计算、完善的模块隔离以及苹果最新透明毛玻璃视觉表现，项目采用以下技术架构：
