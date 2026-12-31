@@ -8,6 +8,12 @@ use tool_json_format::{
     JsonFormatTool, JsonPathQueryRequest, JsonPathQueryResponse, JsonPathSuggestRequest,
     JsonPathSuggestResponse,
 };
+use tool_sql_formatter::{
+    format_sql, list_templates as list_sql_templates, minify_sql, toggle_keyword_case,
+    validate_sql, SqlFormatRequest, SqlFormatResponse, SqlFormatterTool, SqlKeywordCaseRequest,
+    SqlKeywordCaseResponse, SqlMinifyRequest, SqlMinifyResponse, SqlTemplateInfo,
+    SqlValidateRequest, SqlValidateResponse,
+};
 use tool_timestamp_converter::{
     batch_convert_timestamps, convert_timestamp, list_timezones, TimestampBatchRequest,
     TimestampBatchResponse, TimestampConvertRequest, TimestampConvertResponse,
@@ -24,6 +30,7 @@ pub fn registered_modules() -> Vec<Box<dyn ToolModule>> {
         Box::new(JsonFormatTool),
         Box::new(JsonDiffTool),
         Box::new(TimestampConverterTool),
+        Box::new(SqlFormatterTool),
     ]
 }
 
@@ -81,6 +88,33 @@ pub fn timestamp_batch_convert(request: TimestampBatchRequest) -> TimestampBatch
     batch_convert_timestamps(request)
 }
 
+// --- Module 4: tool-sql-formatter ---
+
+#[tauri::command]
+pub fn sql_list_templates() -> Vec<SqlTemplateInfo> {
+    list_sql_templates()
+}
+
+#[tauri::command]
+pub fn sql_format(request: SqlFormatRequest) -> SqlFormatResponse {
+    format_sql(request)
+}
+
+#[tauri::command]
+pub fn sql_minify(request: SqlMinifyRequest) -> SqlMinifyResponse {
+    minify_sql(request)
+}
+
+#[tauri::command]
+pub fn sql_toggle_keyword_case(request: SqlKeywordCaseRequest) -> SqlKeywordCaseResponse {
+    toggle_keyword_case(request)
+}
+
+#[tauri::command]
+pub fn sql_validate(request: SqlValidateRequest) -> SqlValidateResponse {
+    validate_sql(request)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -89,10 +123,11 @@ mod tests {
     #[test]
     fn registry_contains_unique_modules() {
         let modules = registered_modules();
-        assert_eq!(modules.len(), 3);
+        assert_eq!(modules.len(), 4);
         let ids: HashSet<&'static str> = modules.iter().map(|m| m.metadata().id).collect();
         assert!(ids.contains("json-formatter"));
         assert!(ids.contains("json-diff"));
         assert!(ids.contains("timestamp-converter"));
+        assert!(ids.contains("sql-formatter"));
     }
 }

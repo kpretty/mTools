@@ -1,0 +1,11 @@
+[package]
+name = "tool-sql-formatter"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+
+[dependencies]
+mtools-core.workspace = true
+serde.workspace = true
+sqlparser.workspace = true

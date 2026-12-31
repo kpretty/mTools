@@ -18,6 +18,7 @@
 | **JSON 格式化与筛选** (`json-formatter`) | JSON 工具 | 粘贴 JSON 自动校验与美化，支持语法高亮、节点折叠、压缩/反转义、按 Key 排序与超长数值无损；内置 **JSONPath** 筛选，支持**按回车生效**及**基于当前真实 JSON 数据的实时关键词补全**（对象字段、递归 `..`、数组操作与 `[?(@.` 条件过滤）。 |
 | **JSON 智能对比** (`json-diff`) | JSON 工具 | 粘贴两段 JSON 进行类 **Git Diff** 颜色高亮对比（支持并排/行内视图、差异块跳转与折叠）。内置**不严格模式（默认，忽略 Key 顺序）**与**严格模式（校验 Key 顺序）**切换。 |
 | **时间戳转换** (`timestamp-converter`) | 时间转换 | 实时时间戳监控栏（秒/毫秒切换、暂停与复制）、全量 **IANA 时区**模糊搜索与夏令时支持、时间戳 ⇄ 日期双向自动识别转换，以及按行混合批量转换。 |
+| **SQL 美化** (`sql-formatter`) | SQL 工具 | 通用 SQL 原地美化与压缩，优先兼容 **Spark SQL / Hive SQL / Impala SQL**（反引号、`${dt}` 变量、`LATERAL VIEW`、`DISTRIBUTE BY`、`INSERT OVERWRITE` 等）；内置可扩展格式化模板（≤3 字段同行、WHERE ≤2 条件同行、`AS` 别名 Tab 对齐、多语句空行与注释保留）、`sqlparser` 粘贴自动语法校验、关键词专属大小写切换、子查询层级折叠、括号配对柔和高亮与常驻查找替换。 |
 
 ---
 
@@ -29,10 +30,10 @@
 | :--- | :--- | :--- |
 | **桌面框架** | [Tauri v2](https://v2.tauri.app/) | 轻量级 Rust 桌面应用框架，原生支持 macOS 窗口透明、原生菜单栏与 Vibrancy 扩展 |
 | **后端核心** | Rust (Cargo Workspace) | 按功能拆分为独立 Crate，统一实现 `ToolModule` Trait |
-| **核心引擎** | `serde_json` (`preserve_order` / `arbitrary_precision`)、`serde_json_path`、`similar`、`chrono` + `chrono-tz` | 无损精度 JSON 解析、RFC 9535 JSONPath 查询与智能补全、类 Git Diff 算法及全量 IANA 时区转换 |
+| **核心引擎** | `serde_json` (`preserve_order` / `arbitrary_precision`)、`serde_json_path`、`similar`、`chrono` + `chrono-tz`、`sqlparser` | 无损精度 JSON 解析、RFC 9535 JSONPath 查询与智能补全、类 Git Diff 算法、全量 IANA 时区转换及多方言 SQL 文法解析与美化 |
 | **窗口毛玻璃** | `window-vibrancy` / macOS `NSVisualEffectView` | 实现原生窗口底层半透明模糊、自适应浅深色主题及 macOS 应用图标/About 面板适配 |
 | **前端界面** | React 18 / TypeScript / Vite / Tailwind CSS v4 | 构建 Liquid Glass 风格导航卡片、多标签工作台与响应式工具面板 |
-| **代码编辑器** | CodeMirror 6 | 提供 JSON 语法高亮、代码折叠、行号定位与 Diff 视图渲染 |
+| **代码编辑器** | CodeMirror 6 | 提供 JSON / SQL 语法高亮、节点与子查询折叠、括号配对高亮、常驻查找替换、行号定位与 Diff 视图渲染 |
 
 ---
 
@@ -51,7 +52,8 @@ mtools/
 │   └── tools/                        # 【后端功能模块目录】新增功能在此添加独立 Crate
 │       ├── tool-json-format/         # 模块 1：JSON 格式化、JSONPath 筛选与实时补全引擎
 │       ├── tool-json-diff/           # 模块 2：JSON 严格/不严格 Diff 引擎
-│       └── tool-timestamp-converter/ # 模块 3：时间戳与 IANA 时区双向/批量转换引擎
+│       ├── tool-timestamp-converter/ # 模块 3：时间戳与 IANA 时区双向/批量转换引擎
+│       └── tool-sql-formatter/       # 模块 4：多方言 SQL 美化、模板、压缩与 sqlparser 校验引擎
 ├── src-tauri/                        # Tauri 壳工程（产物名 mTools）：毛玻璃、IPC、原生菜单
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
@@ -77,10 +79,15 @@ mtools/
         ├── json-diff/                # 模块 2 前端实现
         │   ├── manifest.ts
         │   └── index.tsx
-        └── timestamp-converter/      # 模块 3 前端实现
+        ├── timestamp-converter/      # 模块 3 前端实现
+        │   ├── manifest.ts
+        │   ├── index.tsx
+        │   └── TimezoneSelector.tsx  # IANA 时区模糊搜索选择器
+        └── sql-formatter/            # 模块 4 前端实现（SQL 美化工作区）
             ├── manifest.ts
             ├── index.tsx
-            └── TimezoneSelector.tsx  # IANA 时区模糊搜索选择器
+            ├── SqlEditor.tsx         # CodeMirror 6 SQL 高亮、子查询折叠与括号配对组件
+            └── FindReplaceBar.tsx    # 常驻查找替换栏组件
 ```
 
 ---
@@ -126,7 +133,7 @@ pnpm tauri build
 本项目采用**平台基座规范 + 独立功能模块文档**的同构组织标准，完整入口见 **[docs/README.md](./docs/README.md)**：
 
 - **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [非功能与质量基线](./docs/platform/nfr.md)
-- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md)
+- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md) · [SQL 美化](./docs/modules/sql-formatter.md)
 - **新增功能模板**：[docs/modules/_template.md](./docs/modules/_template.md)
 
 ---
@@ -134,5 +141,5 @@ pnpm tauri build
 ## 迭代规划
 
 - **v0.1（已上线）**：搭建 Apple Liquid Glass 桌面主壳与自动发现模块架构，上线 `JSON 格式化与筛选` 及 `JSON 智能对比`。
-- **v0.2（已上线）**：上线 `时间戳转换` 模块（IANA 时区搜索与批量转换）；优化 `JSON 格式化` 的 JSONPath 交互（回车生效 + 基于真实 JSON 数据的实时补全）；完善 macOS 原生应用图标、菜单栏与 About 面板体验。
+- **v0.2（已上线）**：上线 `时间戳转换` 模块（IANA 时区搜索与批量转换）与 `SQL 美化` 模块（Spark/Hive/Impala 多方言格式化、模板扩展、`sqlparser` 语法校验、子查询折叠与常驻查找替换）；优化 `JSON 格式化` 的 JSONPath 交互（回车生效 + 基于真实 JSON 数据的实时补全）；完善 macOS 原生应用图标、菜单栏与 About 面板体验。
 - **v0.3+（规划中）**：按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。

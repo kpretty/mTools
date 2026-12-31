@@ -17,7 +17,8 @@ docs/
     ├── _template.md              # 新增功能模块的标准 PRD 模板
     ├── json-formatter.md         # JSON 格式化与 JSONPath 筛选
     ├── json-diff.md              # JSON 智能对比（严格 / 不严格模式）
-    └── timestamp-converter.md    # 时间戳与日期双向转换（时区 / 批量）
+    ├── timestamp-converter.md    # 时间戳与日期双向转换（时区 / 批量）
+    └── sql-formatter.md          # SQL 格式化与美化（模板 / 语法检查 / 折叠）
 ```
 
 ---
@@ -39,6 +40,7 @@ docs/
 | `json-formatter` | JSON 格式化与筛选 | `json`（JSON 工具） | v0.2 | 已上线 | [json-formatter.md](./modules/json-formatter.md) | `crates/tools/tool-json-format` | `src/modules/json-formatter/` |
 | `json-diff` | JSON 智能对比 | `json`（JSON 工具） | v0.1 | 已上线 | [json-diff.md](./modules/json-diff.md) | `crates/tools/tool-json-diff` | `src/modules/json-diff/` |
 | `timestamp-converter` | 时间戳转换 | `time`（时间转换） | v0.2 | 已上线 | [timestamp-converter.md](./modules/timestamp-converter.md) | `crates/tools/tool-timestamp-converter` | `src/modules/timestamp-converter/` |
+| `sql-formatter` | SQL 美化 | `sql`（SQL 工具） | v0.2 | 已上线 | [sql-formatter.md](./modules/sql-formatter.md) | `crates/tools/tool-sql-formatter` | `src/modules/sql-formatter/` |
 
 > **状态流转约定**：`规划中` → `待开发` → `开发中` → `测试中` → `已上线`
 

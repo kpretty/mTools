@@ -1,4 +1,4 @@
-import { Braces, Clock, Code2, GitCompareArrows, Sparkles, Terminal } from "lucide-react";
+import { Braces, Clock, Code2, Database, GitCompareArrows, Sparkles, Terminal } from "lucide-react";
 import type { ToolIconName } from "@/core/types";
 
 interface ToolIconProps {
@@ -15,6 +15,8 @@ export function ToolIcon({ name, size = 20, className }: ToolIconProps) {
       return <GitCompareArrows size={size} className={className} strokeWidth={1.9} />;
     case "clock":
       return <Clock size={size} className={className} strokeWidth={1.9} />;
+    case "database":
+      return <Database size={size} className={className} strokeWidth={1.9} />;
     case "code":
       return <Code2 size={size} className={className} strokeWidth={1.9} />;
     case "terminal":

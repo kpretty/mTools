@@ -78,7 +78,7 @@ src/
 2. **标准 `manifest.ts` 契约**：
 
 ```ts
-export type ToolCategoryId = 'json' | 'encoding' | 'text' | 'time' | 'network' | 'other';
+export type ToolCategoryId = 'json' | 'sql' | 'encoding' | 'text' | 'time' | 'network' | 'other';
 
 export interface ToolModuleManifest {
   id: string;                  // 必须与后端 tool-id 及文档文件名一致

@@ -1,7 +1,7 @@
 # mTools Bug 单索引
 
-- 测试日期：2026-12-30
-- 被测版本：mTools v0.1.0（Tauri v2 debug 构建，`pnpm tauri dev`）
+- 测试日期：2026-12-30（JSON 工具，BUG-001 ~ BUG-014）；2026-12-31（SQL 美化，BUG-015 ~ BUG-018）
+- 被测版本：mTools v0.1.0 / v0.2.0（Tauri v2 debug 构建，`pnpm tauri dev`）
 - 完整测试报告：[docs/qa/test-report-2026-12-30.md](../qa/test-report-2026-12-30.md)
 - 回归验证：[docs/qa/regression-2026-12-30.md](../qa/regression-2026-12-30.md)（2026-12-30，14 / 14 通过，状态已更新为 Fixed）
 - 状态约定：`Open` / `In Progress` / `Fixed` / `Won't Fix`
@@ -25,6 +25,10 @@
 | [BUG-012](./BUG-012-copy-result-shortcut-missing-in-diff.md) | P3 | 功能缺口 | json-diff | ⌘⇧C 复制结果快捷键在对比模块未实现 | Fixed |
 | [BUG-013](./BUG-013-diff-f7-listener-not-scoped.md) | P3 | 功能缺陷 | json-diff | F7 / ⇧F7 监听未限定激活模块 | Fixed |
 | [BUG-014](./BUG-014-jsonpath-cheatsheet-outside-close.md) | P3 | 体验问题 | json-formatter | JSONPath 语法速查浮层不支持点击空白 / Esc 关闭 | Fixed |
+| [BUG-015](./BUG-015-sql-validator-duplicate-select-keyword.md) | P2 | 功能缺陷 | sql-formatter | SQL 语法校验漏报重复 SELECT 关键字 | Fixed |
+| [BUG-016](./BUG-016-sql-validator-where-missing-lhs.md) | P2 | 功能缺陷 | sql-formatter | SQL 语法校验漏报 WHERE 条件缺少左操作数 | Fixed |
+| [BUG-017](./BUG-017-sql-complex-alias-tab-alignment.md) | P2 | 功能缺陷 | sql-formatter | 复杂 SELECT 表达式的 AS 别名列未对齐 | Fixed |
+| [BUG-018](./BUG-018-sql-keyword-toggle-button-label-mismatch.md) | P3 | 体验问题 | sql-formatter | 关键词大小写切换按钮文案与实际转换方向不一致 | Fixed |
 
 ## 复现环境说明
 

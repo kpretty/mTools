@@ -5,6 +5,7 @@ members = [
     "crates/tools/tool-json-format",
     "crates/tools/tool-json-diff",
     "crates/tools/tool-timestamp-converter",
+    "crates/tools/tool-sql-formatter",
     "src-tauri",
 ]
 
@@ -21,8 +22,10 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order", "arbitrary_precision"] }
 serde_json_path = "0.7"
 similar = "2.7"
+sqlparser = "0.53"
 thiserror = "2"
 mtools-core = { path = "crates/mtools-core" }
 tool-json-format = { path = "crates/tools/tool-json-format" }
 tool-json-diff = { path = "crates/tools/tool-json-diff" }
 tool-timestamp-converter = { path = "crates/tools/tool-timestamp-converter" }
+tool-sql-formatter = { path = "crates/tools/tool-sql-formatter" }

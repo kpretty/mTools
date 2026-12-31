@@ -82,6 +82,23 @@
   --syn-null: #64748b;
   --syn-punct: #475569;
 
+  /* SQL Syntax Highlight & Editor Accents (Light) */
+  --syn-sql-keyword: #005cc5;
+  --syn-sql-function: #6f42c1;
+  --syn-sql-string: #b91c1c;
+  --syn-sql-number: #0f766e;
+  --syn-sql-comment: #64748b;
+  --syn-sql-ident: #0b5394;
+  --syn-sql-var: #b45309;
+  --syn-sql-operator: #475569;
+  --syn-sql-bracket-bg: rgba(0, 122, 255, 0.13);
+  --syn-sql-bracket-border: rgba(0, 122, 255, 0.36);
+  --syn-sql-find-bg: rgba(245, 158, 11, 0.24);
+  --syn-sql-find-active-bg: rgba(245, 158, 11, 0.48);
+  --syn-sql-find-active-border: rgba(217, 119, 6, 0.72);
+  --cm-selection-bg: rgba(0, 122, 255, 0.14);
+  --cm-selection-bg-focused: rgba(0, 122, 255, 0.24);
+
   /* Git Diff Colors (Light) */
   --diff-add-bg: rgba(34, 197, 94, 0.14);
   --diff-add-gutter: rgba(34, 197, 94, 0.24);
@@ -167,6 +184,23 @@
   --syn-bool: #f472b6;
   --syn-null: #94a3b8;
   --syn-punct: #94a3b8;
+
+  /* SQL Syntax Highlight & Editor Accents (Dark) */
+  --syn-sql-keyword: #60a5fa;
+  --syn-sql-function: #c084fc;
+  --syn-sql-string: #fca5a5;
+  --syn-sql-number: #5eead4;
+  --syn-sql-comment: #64748b;
+  --syn-sql-ident: #7dd3fc;
+  --syn-sql-var: #fbbf24;
+  --syn-sql-operator: #94a3b8;
+  --syn-sql-bracket-bg: rgba(10, 132, 255, 0.20);
+  --syn-sql-bracket-border: rgba(96, 165, 250, 0.45);
+  --syn-sql-find-bg: rgba(251, 191, 36, 0.22);
+  --syn-sql-find-active-bg: rgba(251, 191, 36, 0.46);
+  --syn-sql-find-active-border: rgba(251, 191, 36, 0.78);
+  --cm-selection-bg: rgba(10, 132, 255, 0.20);
+  --cm-selection-bg-focused: rgba(10, 132, 255, 0.34);
 
   /* Git Diff Colors (Dark) */
   --diff-add-bg: rgba(34, 197, 94, 0.16);
@@ -444,6 +478,16 @@ html:not(.is-tauri) body {
 .cm-activeLine {
   background: rgba(128, 134, 150, 0.06) !important;
 }
+.cm-cursor,
+.cm-dropCursor {
+  border-left: 1.5px solid var(--text-primary) !important;
+}
+.cm-selectionBackground {
+  background: var(--cm-selection-bg) !important;
+}
+.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground {
+  background: var(--cm-selection-bg-focused) !important;
+}
 .cm-error-line {
   background: var(--status-error-bg) !important;
   box-shadow: inset 3px 0 0 var(--status-error-text);
@@ -455,4 +499,20 @@ html:not(.is-tauri) body {
   border-radius: 5px;
   padding: 0 5px;
   font-size: 11px;
+}
+
+/* SQL Editor restrained bracket pair highlight & find/replace highlights */
+.cm-sql-bracket-match {
+  background: var(--syn-sql-bracket-bg);
+  box-shadow: inset 0 0 0 1px var(--syn-sql-bracket-border);
+  border-radius: 3px;
+}
+.cm-sql-find-match {
+  background: var(--syn-sql-find-bg);
+  border-radius: 2.5px;
+}
+.cm-sql-find-match-active {
+  background: var(--syn-sql-find-active-bg);
+  box-shadow: inset 0 0 0 1px var(--syn-sql-find-active-border);
+  border-radius: 2.5px;
 }
