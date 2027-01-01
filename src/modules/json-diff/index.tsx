@@ -666,7 +666,7 @@ export default function JsonDiffModule() {
   const errorAlertText = runtimeNotice ?? (result && !result.ok ? result.error?.message : null);
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden p-3.5">
+    <div className="h-full w-full flex flex-col overflow-y-auto p-3.5">
       <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col gap-3">
         {/* Top Toolbar: Mode + Layout + Options + Manual Compare (UX-002, UX-013.2, UX-013.3) */}
         <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0 relative z-20">
@@ -756,7 +756,7 @@ export default function JsonDiffModule() {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-[12.5px] font-medium"
+                    className="text-fs-label font-medium"
                     style={{ color: "var(--text-primary)" }}
                   >
                     格式化缩进
@@ -772,7 +772,7 @@ export default function JsonDiffModule() {
                       aria-checked={prefs.indent === "space2"}
                       data-active={prefs.indent === "space2"}
                       onClick={() => handleIndentChange("space2")}
-                      className="glass-segment-item !h-6 !px-2"
+                      className="glass-segment-item !min-h-6 !px-2"
                     >
                       2 空格
                     </button>
@@ -782,7 +782,7 @@ export default function JsonDiffModule() {
                       aria-checked={prefs.indent === "space4"}
                       data-active={prefs.indent === "space4"}
                       onClick={() => handleIndentChange("space4")}
-                      className="glass-segment-item !h-6 !px-2"
+                      className="glass-segment-item !min-h-6 !px-2"
                     >
                       4 空格
                     </button>
@@ -792,13 +792,13 @@ export default function JsonDiffModule() {
                 <label className="flex items-start justify-between gap-3 cursor-pointer">
                   <div className="flex flex-col">
                     <span
-                      className="text-[12.5px] font-medium"
+                      className="text-fs-label font-medium"
                       style={{ color: "var(--text-primary)" }}
                     >
                       忽略数组顺序
                     </span>
                     <span
-                      className="text-[11px] mt-0.5"
+                      className="text-fs-sm mt-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       仅不严格模式生效
@@ -817,13 +817,13 @@ export default function JsonDiffModule() {
                 <label className="flex items-start justify-between gap-3 cursor-pointer">
                   <div className="flex flex-col">
                     <span
-                      className="text-[12.5px] font-medium"
+                      className="text-fs-label font-medium"
                       style={{ color: "var(--text-primary)" }}
                     >
                       逐字比对空白
                     </span>
                     <span
-                      className="text-[11px] mt-0.5"
+                      className="text-fs-sm mt-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       仅严格模式生效，保留原始缩进与换行
@@ -842,13 +842,13 @@ export default function JsonDiffModule() {
                 <label className="flex items-start justify-between gap-3 cursor-pointer">
                   <div className="flex flex-col">
                     <span
-                      className="text-[12.5px] font-medium"
+                      className="text-fs-label font-medium"
                       style={{ color: "var(--text-primary)" }}
                     >
                       自动对比
                     </span>
                     <span
-                      className="text-[11px] mt-0.5"
+                      className="text-fs-sm mt-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       输入或粘贴后自动刷新对比结果
@@ -886,7 +886,7 @@ export default function JsonDiffModule() {
           <div className="flex-1" />
 
           <span
-            className="text-[11.5px] hidden md:inline"
+            className="text-fs-caption hidden md:inline"
             style={{ color: "var(--text-tertiary)" }}
           >
             {prefs.mode === "non_strict"
@@ -922,7 +922,7 @@ export default function JsonDiffModule() {
             <div className="flex items-center flex-wrap justify-between gap-2 px-0.5 shrink-0">
               <div className="flex items-center flex-wrap gap-2 min-w-0">
                 <span
-                  className="text-[12.5px] font-semibold"
+                  className="text-fs-label font-semibold"
                   style={{ color: "var(--text-primary)" }}
                 >
                   JSON 输入区
@@ -930,7 +930,7 @@ export default function JsonDiffModule() {
 
                 {showCollapsedInputBar ? (
                   <span
-                    className="inline-flex items-center gap-1.5 text-[11.5px] px-2.5 py-0.5 rounded-full"
+                    className="inline-flex items-center gap-1.5 text-fs-caption px-2.5 py-0.5 rounded-full"
                     style={{
                       background: "var(--control-bg)",
                       color: "var(--text-secondary)",
@@ -952,7 +952,7 @@ export default function JsonDiffModule() {
                   <output
                     role="status"
                     aria-live="polite"
-                    className="text-[11.5px]"
+                    className="text-fs-caption"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     {inputGuideText}
@@ -965,7 +965,7 @@ export default function JsonDiffModule() {
                 <button
                   type="button"
                   onClick={handleLoadSample}
-                  className="glass-btn !h-7 !px-2.5 !text-[12px]"
+                  className="glass-btn !min-h-7 !px-2.5 !text-fs-sub"
                   title="载入示例 JSON 对比"
                 >
                   <FileCode2 size={13} />
@@ -976,7 +976,7 @@ export default function JsonDiffModule() {
                   type="button"
                   onClick={() => void handleFormatBoth()}
                   disabled={!leftInput.trim() && !rightInput.trim()}
-                  className="glass-btn !h-7 !px-2.5 !text-[12px]"
+                  className="glass-btn !min-h-7 !px-2.5 !text-fs-sub"
                   title={formatBothTitle}
                   aria-label="各自格式化"
                 >
@@ -988,7 +988,7 @@ export default function JsonDiffModule() {
                   type="button"
                   onClick={handleSwap}
                   disabled={!leftInput && !rightInput}
-                  className="glass-btn !h-7 !px-2.5 !text-[12px]"
+                  className="glass-btn !min-h-7 !px-2.5 !text-fs-sub"
                   title="左右互换"
                   aria-label="左右互换"
                 >
@@ -1000,7 +1000,7 @@ export default function JsonDiffModule() {
                   type="button"
                   onClick={handleClear}
                   disabled={!leftInput && !rightInput}
-                  className="glass-btn !h-7 !px-2.5 !text-[12px]"
+                  className="glass-btn !min-h-7 !px-2.5 !text-fs-sub"
                   title="清空左右两侧输入（支持撤销）"
                 >
                   <Trash2 size={13} />
@@ -1019,7 +1019,7 @@ export default function JsonDiffModule() {
                         updatePrefs({ inputsCollapsed: true });
                       }
                     }}
-                    className={`glass-btn !h-7 !px-2.5 !text-[12px] ${
+                    className={`glass-btn !min-h-7 !px-2.5 !text-fs-sub ${
                       showCollapsedInputBar ? "glass-btn-active" : ""
                     }`}
                   >
@@ -1046,7 +1046,7 @@ export default function JsonDiffModule() {
                 <div className="flex flex-col gap-1.5 min-h-0">
                   <div className="flex items-center justify-between px-1 shrink-0">
                     <span
-                      className="text-[11.5px] font-medium"
+                      className="text-fs-caption font-medium"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       原始 JSON (Left)
@@ -1054,7 +1054,7 @@ export default function JsonDiffModule() {
                     <div className="flex items-center gap-1.5">
                       {leftHasError && (
                         <span
-                          className="text-[10.5px] px-1.5 py-0.5 rounded-full font-medium"
+                          className="text-fs-xs px-1.5 py-0.5 rounded-full font-medium"
                           style={{
                             background: "var(--status-error-bg)",
                             color: "var(--status-error-text)",
@@ -1065,7 +1065,7 @@ export default function JsonDiffModule() {
                       )}
                       {leftInput.trim() && (
                         <span
-                          className="text-[11px] font-mono-code"
+                          className="text-fs-sm font-mono-code"
                           style={{ color: "var(--text-tertiary)" }}
                         >
                           {leftLineCount} 行
@@ -1104,7 +1104,7 @@ export default function JsonDiffModule() {
                 <div className="flex flex-col gap-1.5 min-h-0">
                   <div className="flex items-center justify-between px-1 shrink-0">
                     <span
-                      className="text-[11.5px] font-medium"
+                      className="text-fs-caption font-medium"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       目标 JSON (Right)
@@ -1112,7 +1112,7 @@ export default function JsonDiffModule() {
                     <div className="flex items-center gap-1.5">
                       {rightHasError && (
                         <span
-                          className="text-[10.5px] px-1.5 py-0.5 rounded-full font-medium"
+                          className="text-fs-xs px-1.5 py-0.5 rounded-full font-medium"
                           style={{
                             background: "var(--status-error-bg)",
                             color: "var(--status-error-text)",
@@ -1123,7 +1123,7 @@ export default function JsonDiffModule() {
                       )}
                       {rightInput.trim() && (
                         <span
-                          className="text-[11px] font-mono-code"
+                          className="text-fs-sm font-mono-code"
                           style={{ color: "var(--text-tertiary)" }}
                         >
                           {rightLineCount} 行
@@ -1165,7 +1165,7 @@ export default function JsonDiffModule() {
               <div
                 role="alert"
                 aria-live="assertive"
-                className="rounded-[11px] px-3 py-2 flex items-center flex-wrap gap-2 text-[12px] shrink-0"
+                className="rounded-[11px] px-3 py-2 flex items-center flex-wrap gap-2 text-fs-sub shrink-0"
                 style={{
                   background: "var(--status-error-bg)",
                   border: "1px solid var(--status-error-border)",
@@ -1190,7 +1190,7 @@ export default function JsonDiffModule() {
                         fallbackPlainText: true,
                       });
                     }}
-                    className="glass-btn !h-7 !text-[12px]"
+                    className="glass-btn !min-h-7 !text-fs-sub"
                   >
                     <FileDiff size={13} />
                     <span>降级为纯文本 Git Diff</span>
@@ -1242,7 +1242,7 @@ export default function JsonDiffModule() {
               <div className="flex items-center flex-wrap justify-between gap-2 px-1 shrink-0">
                 <div className="flex items-center flex-wrap gap-2">
                   <h2
-                    className="m-0 text-[12.5px] font-semibold"
+                    className="m-0 text-fs-label font-semibold"
                     style={{ color: "var(--text-primary)" }}
                   >
                     对比结果
@@ -1256,7 +1256,7 @@ export default function JsonDiffModule() {
                   >
                     {fallbackPlainText && (
                       <span
-                        className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-0.5 rounded-full"
+                        className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2.5 py-0.5 rounded-full"
                         style={{
                           background: "var(--status-warn-bg)",
                           border: "1px solid var(--status-warn-border)",
@@ -1270,7 +1270,7 @@ export default function JsonDiffModule() {
 
                     {result.isIdentical && (
                       <span
-                        className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-0.5 rounded-full"
+                        className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2.5 py-0.5 rounded-full"
                         style={{
                           background: "var(--status-success-bg)",
                           border: "1px solid var(--status-success-border)",
@@ -1288,7 +1288,7 @@ export default function JsonDiffModule() {
                     )}
 
                     {!result.isIdentical && (
-                      <span className="inline-flex items-center gap-1.5 text-[11.5px] font-mono-code font-medium">
+                      <span className="inline-flex items-center gap-1.5 text-fs-caption font-mono-code font-medium">
                         <span
                           className="px-2 py-0.5 rounded-full"
                           style={{
@@ -1321,7 +1321,7 @@ export default function JsonDiffModule() {
 
                     {!prefs.autoCompareOnPaste && isStale && canCompare && (
                       <span
-                        className="text-[11px] px-2 py-0.5 rounded-full"
+                        className="text-fs-sm px-2 py-0.5 rounded-full"
                         style={{
                           background: "var(--status-warn-bg)",
                           color: "var(--status-warn-text)",
@@ -1339,7 +1339,7 @@ export default function JsonDiffModule() {
                     type="button"
                     onClick={() => void handleCopyDiff()}
                     disabled={result.lines.length === 0}
-                    className={`glass-btn !h-7 !text-[12px] ${
+                    className={`glass-btn !min-h-7 !text-fs-sub ${
                       copied ? "glass-btn-active" : ""
                     }`}
                     title="复制 Unified Diff 文本 (⌘⇧C)"
@@ -1360,7 +1360,7 @@ export default function JsonDiffModule() {
                       aria-checked={prefs.foldUnchanged}
                       data-active={prefs.foldUnchanged}
                       onClick={() => updatePrefs({ foldUnchanged: true })}
-                      className="glass-segment-item !h-6 !px-2.5"
+                      className="glass-segment-item !min-h-6 !px-2.5"
                       title="折叠连续未变更行（保留上下 3 行上下文）"
                     >
                       <FoldVertical size={12.5} />
@@ -1372,7 +1372,7 @@ export default function JsonDiffModule() {
                       aria-checked={!prefs.foldUnchanged}
                       data-active={!prefs.foldUnchanged}
                       onClick={() => updatePrefs({ foldUnchanged: false })}
-                      className="glass-segment-item !h-6 !px-2.5"
+                      className="glass-segment-item !min-h-6 !px-2.5"
                       title="展开显示全部行"
                     >
                       <UnfoldVertical size={12.5} />
@@ -1385,14 +1385,14 @@ export default function JsonDiffModule() {
                       type="button"
                       onClick={jumpPrevHunk}
                       disabled={hunkCount === 0}
-                      className="glass-btn !h-7 !px-2 !text-[12px]"
+                      className="glass-btn !min-h-7 !px-2 !text-fs-sub"
                       title="上一处差异 (Shift+F7)"
                       aria-label="上一处差异"
                     >
                       <ArrowUp size={13} />
                     </button>
                     <span
-                      className="text-[11.5px] font-mono-code min-w-[44px] text-center"
+                      className="text-fs-caption font-mono-code min-w-[44px] text-center"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {hunkCount > 0
@@ -1403,7 +1403,7 @@ export default function JsonDiffModule() {
                       type="button"
                       onClick={jumpNextHunk}
                       disabled={hunkCount === 0}
-                      className="glass-btn !h-7 !px-2 !text-[12px]"
+                      className="glass-btn !min-h-7 !px-2 !text-fs-sub"
                       title="下一处差异 (F7)"
                       aria-label="下一处差异"
                     >

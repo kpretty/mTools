@@ -12,7 +12,8 @@ docs/
 ├── platform/                     # 【平台基座规范】所有开发团队必读
 │   ├── architecture.md           # 技术选型、Rust/前端零耦合模块化契约与 IPC 规范
 │   ├── design-system.md          # Apple 透明毛玻璃视觉规范与导航工作台交互
-│   └── nfr.md                    # 通用性能、数值精度、隐私安全、快捷键与跨平台标准
+│   ├── nfr.md                    # 通用性能、数值精度、隐私安全、快捷键与跨平台标准
+│   └── settings.md               # Shell 级全局设置需求（字体大小 / 字体样式 / 本机字体枚举）
 └── modules/                      # 【独立功能模块需求】1 个工具 = 1 份独立文档
     ├── _template.md              # 新增功能模块的标准 PRD 模板
     ├── json-formatter.md         # JSON 格式化与 JSONPath 筛选
@@ -30,6 +31,7 @@ docs/
 | [架构与模块化契约](./platform/architecture.md) | 后端 / 前端 | Tauri v2 + Cargo Workspace 架构、`ToolModule` Trait、前端自动注册与状态隔离 |
 | [视觉与导航壳层规范](./platform/design-system.md) | 前端 / UI | Apple 透明毛玻璃（Liquid Glass）层级材质、浅深色适配、导航首页与多标签交互 |
 | [非功能性与质量基线](./platform/nfr.md) | 全员 / QA | 性能指标、64 位整数无损规范、纯本地隐私策略、快捷键与跨平台兜底 |
+| [全局设置（字体大小 / 字体样式）](./platform/settings.md) | 后端 / 前端 | 顶栏设置入口、设置面板、全局基准字号派生体系、本机字体枚举与偏好持久化 |
 
 ---
 

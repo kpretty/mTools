@@ -206,7 +206,7 @@ export function DiffViewer({
   if (lines.length === 0) {
     return (
       <div
-        className="h-full w-full flex items-center justify-center text-[13px] px-4 text-center"
+        className="h-full w-full flex items-center justify-center text-fs-body px-4 text-center"
         style={{ color: "var(--text-tertiary)" }}
       >
         {emptyMessage ?? "在上方左右两栏粘贴 JSON，即刻呈现类 Git Diff 颜色高亮对比"}
@@ -215,7 +215,7 @@ export function DiffViewer({
   }
 
   return (
-    <div className="h-full w-full overflow-auto font-mono-code text-[12.5px] leading-[1.6]">
+    <div className="h-full w-full overflow-auto font-mono-code text-fs-label leading-[1.6]">
       {layout === "split" ? (
         <div className="min-w-[640px]">
           {blocks.map((block) => {
@@ -225,7 +225,7 @@ export function DiffViewer({
                   key={block.id}
                   type="button"
                   onClick={() => expandFold(block.id)}
-                  className="w-full py-1 px-3 flex items-center justify-center gap-2 text-[11.5px] border-y cursor-pointer transition-colors hover:brightness-95"
+                  className="w-full py-1 px-3 flex items-center justify-center gap-2 text-fs-caption border-y cursor-pointer transition-colors hover:brightness-95"
                   style={{
                     background: "var(--diff-fold-bg)",
                     borderColor: "var(--glass-l3-border)",
@@ -281,7 +281,7 @@ export function DiffViewer({
                   }}
                 >
                   <span
-                    className="w-10 shrink-0 text-right pr-2 select-none text-[11px]"
+                    className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm"
                     style={{
                       background: leftGutterBg,
                       color: "var(--text-tertiary)",
@@ -319,7 +319,7 @@ export function DiffViewer({
                   style={{ background: rightBg }}
                 >
                   <span
-                    className="w-10 shrink-0 text-right pr-2 select-none text-[11px]"
+                    className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm"
                     style={{
                       background: rightGutterBg,
                       color: "var(--text-tertiary)",
@@ -364,7 +364,7 @@ export function DiffViewer({
                   key={block.id}
                   type="button"
                   onClick={() => expandFold(block.id)}
-                  className="w-full py-1 px-3 flex items-center justify-center gap-2 text-[11.5px] border-y cursor-pointer transition-colors hover:brightness-95"
+                  className="w-full py-1 px-3 flex items-center justify-center gap-2 text-fs-caption border-y cursor-pointer transition-colors hover:brightness-95"
                   style={{
                     background: "var(--diff-fold-bg)",
                     borderColor: "var(--glass-l3-border)",
@@ -398,7 +398,7 @@ export function DiffViewer({
                     style={{ background: "var(--diff-del-bg)" }}
                   >
                     <span
-                      className="w-10 shrink-0 text-right pr-2 select-none text-[11px]"
+                      className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm"
                       style={{
                         background: "var(--diff-del-gutter)",
                         color: "var(--text-tertiary)",
@@ -407,7 +407,7 @@ export function DiffViewer({
                       {line.leftLineNo ?? ""}
                     </span>
                     <span
-                      className="w-10 shrink-0 text-right pr-2 select-none text-[11px] border-r"
+                      className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm border-r"
                       style={{
                         background: "var(--diff-del-gutter)",
                         borderColor: "var(--glass-l3-border)",
@@ -434,14 +434,14 @@ export function DiffViewer({
                     style={{ background: "var(--diff-add-bg)" }}
                   >
                     <span
-                      className="w-10 shrink-0 text-right pr-2 select-none text-[11px]"
+                      className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm"
                       style={{
                         background: "var(--diff-add-gutter)",
                         color: "var(--text-tertiary)",
                       }}
                     />
                     <span
-                      className="w-10 shrink-0 text-right pr-2 select-none text-[11px] border-r"
+                      className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm border-r"
                       style={{
                         background: "var(--diff-add-gutter)",
                         borderColor: "var(--glass-l3-border)",
@@ -494,7 +494,7 @@ export function DiffViewer({
                 }}
               >
                 <span
-                  className="w-10 shrink-0 text-right pr-2 select-none text-[11px]"
+                  className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm"
                   style={{
                     background: gutterBg,
                     color: "var(--text-tertiary)",
@@ -503,7 +503,7 @@ export function DiffViewer({
                   {line.leftLineNo ?? ""}
                 </span>
                 <span
-                  className="w-10 shrink-0 text-right pr-2 select-none text-[11px] border-r"
+                  className="w-10 shrink-0 text-right pr-2 select-none text-fs-sm border-r"
                   style={{
                     background: gutterBg,
                     borderColor: "var(--glass-l3-border)",

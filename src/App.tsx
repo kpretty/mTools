@@ -1,5 +1,10 @@
+import { SettingsProvider } from "@/shell/SettingsContext";
 import { ShellLayout } from "@/shell/ShellLayout";
 
 export default function App() {
-  return <ShellLayout />;
+  return (
+    <SettingsProvider>
+      <ShellLayout />
+    </SettingsProvider>
+  );
 }

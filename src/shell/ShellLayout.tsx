@@ -7,9 +7,10 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
-import { Home, Monitor, Moon, Search, Sun, X } from "lucide-react";
+import { Home, Monitor, Moon, Search, Settings, Sun, X } from "lucide-react";
 import { getAllToolModules, getToolModuleById } from "@/core/module-registry";
 import { loadShellState, saveShellState } from "@/core/storage";
 import { isTauriRuntime } from "@/core/tauri-bridge";
@@ -17,6 +18,7 @@ import { ToolActiveContext } from "@/core/tool-context";
 import { ToolIcon } from "@/components/ToolIcon";
 import { CommandPalette } from "./CommandPalette";
 import { HomeDashboard } from "./HomeDashboard";
+import { SettingsPanel } from "./SettingsPanel";
 
 type ThemePreference = "auto" | "light" | "dark";
 
@@ -55,13 +57,13 @@ class ModuleErrorBoundary extends Component<
         <div className="h-full w-full flex items-center justify-center p-8">
           <div className="glass-l2 max-w-md p-6 rounded-[18px] text-center">
             <h3
-              className="text-[15px] font-semibold m-0"
+              className="text-fs-lg font-semibold m-0"
               style={{ color: "var(--status-error-text)" }}
             >
               模块 “{this.props.toolName}” 遇到异常
             </h3>
             <p
-              className="text-[12.5px] mt-2 mb-4"
+              className="text-fs-label mt-2 mb-4"
               style={{ color: "var(--text-secondary)" }}
             >
               由于模块完全隔离，其他工具不受影响。{this.state.error.message}
@@ -91,6 +93,8 @@ export function ShellLayout() {
   const [openTabs, setOpenTabs] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string | "home">("home");
   const [searchOpen, setSearchOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsTriggerRef = useRef<HTMLButtonElement | null>(null);
 
   const inTauri = useMemo(() => isTauriRuntime(), []);
 
@@ -155,6 +159,7 @@ export function ShellLayout() {
       // Cmd/Ctrl + K: global tool search
       if (key === "k") {
         e.preventDefault();
+        setSettingsOpen(false);
         setSearchOpen((open) => !open);
         return;
       }
@@ -197,7 +202,7 @@ export function ShellLayout() {
       {/* L1 Top Navigation Bar with macOS Overlay Titlebar Safe Area */}
       <header
         data-tauri-drag-region
-        className={`glass-l1 h-12 shrink-0 border-b flex items-center gap-2 pr-3 select-none ${
+        className={`glass-l1 min-h-12 py-1 shrink-0 border-b flex items-center flex-wrap gap-2 pr-3 select-none relative z-50 ${
           inTauri ? "pl-[80px]" : "pl-3"
         }`}
       >
@@ -207,7 +212,7 @@ export function ShellLayout() {
           onClick={() => setActiveTab("home")}
           title="返回导航首页"
           aria-pressed={activeTab === "home"}
-          className={`glass-btn !h-7.5 !px-2.5 shrink-0 ${
+          className={`glass-btn !min-h-7.5 !px-2.5 shrink-0 ${
             activeTab === "home" ? "glass-btn-active" : ""
           }`}
         >
@@ -229,7 +234,7 @@ export function ShellLayout() {
             return (
               <div
                 key={toolId}
-                className="group flex items-center h-7.5 rounded-[9px] text-[12.5px] font-medium shrink-0 border transition-all"
+                className="group flex items-center min-h-7.5 py-0.5 rounded-[9px] text-fs-label font-medium shrink-0 border transition-all"
                 style={{
                   background: isActive
                     ? "var(--segment-active-bg)"
@@ -279,13 +284,13 @@ export function ShellLayout() {
             onClick={() => setSearchOpen(true)}
             title="全局搜索工具 (⌘K)"
             aria-label="全局搜索工具"
-            className="glass-btn !h-8 !px-2.5 shrink-0 gap-2"
+            className="glass-btn !min-h-8 !px-2.5 shrink-0 gap-2"
             style={{ color: "var(--text-secondary)" }}
           >
             <Search size={13.5} />
-            <span className="hidden md:inline text-[12px]">搜索工具</span>
+            <span className="hidden md:inline text-fs-sub">搜索工具</span>
             <kbd
-              className="text-[10.5px] px-1 py-0.5 rounded font-mono-code"
+              className="text-fs-xs px-1 py-0.5 rounded font-mono-code"
               style={{
                 background: "var(--segment-track)",
                 color: "var(--text-tertiary)",
@@ -310,7 +315,7 @@ export function ShellLayout() {
             title="跟随系统外观"
             data-active={themePref === "auto"}
             onClick={() => setThemePref("auto")}
-            className="glass-segment-item !px-2.5 !h-7"
+            className="glass-segment-item !px-2.5 !min-h-7"
           >
             <Monitor size={14} />
           </button>
@@ -322,7 +327,7 @@ export function ShellLayout() {
             title="浅色模式"
             data-active={themePref === "light"}
             onClick={() => setThemePref("light")}
-            className="glass-segment-item !px-2.5 !h-7"
+            className="glass-segment-item !px-2.5 !min-h-7"
           >
             <Sun size={14} />
           </button>
@@ -334,11 +339,30 @@ export function ShellLayout() {
             title="深色模式"
             data-active={themePref === "dark"}
             onClick={() => setThemePref("dark")}
-            className="glass-segment-item !px-2.5 !h-7"
+            className="glass-segment-item !px-2.5 !min-h-7"
           >
             <Moon size={14} />
           </button>
         </div>
+
+        {/* Global Settings Entry (PRD-SETTINGS-001 §2.1) */}
+        <button
+          ref={settingsTriggerRef}
+          type="button"
+          onClick={() => {
+            setSearchOpen(false);
+            setSettingsOpen((prev) => !prev);
+          }}
+          aria-label="打开设置"
+          title="设置"
+          aria-haspopup="dialog"
+          aria-expanded={settingsOpen}
+          className={`glass-btn !min-h-8 !px-2.5 shrink-0 ${
+            settingsOpen ? "glass-btn-active" : ""
+          }`}
+        >
+          <Settings size={15} />
+        </button>
       </header>
 
       {/* Main Content Area: Home Dashboard + Persistent Mounted Tool Tabs */}
@@ -376,7 +400,7 @@ export function ShellLayout() {
                   <Suspense
                     fallback={
                       <div
-                        className="h-full w-full flex items-center justify-center text-[13px]"
+                        className="h-full w-full flex items-center justify-center text-fs-body"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         正在加载 {manifest.name}…
@@ -398,6 +422,13 @@ export function ShellLayout() {
         onClose={() => setSearchOpen(false)}
         onSelectTool={openTool}
         favorites={favorites}
+      />
+
+      {/* Global Settings Panel */}
+      <SettingsPanel
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        triggerRef={settingsTriggerRef}
       />
     </div>
   );

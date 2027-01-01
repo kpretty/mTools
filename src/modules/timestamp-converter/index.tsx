@@ -524,7 +524,7 @@ export default function TimestampConverterModule() {
           <div
             role="status"
             aria-live="polite"
-            className="glass-l2 rounded-[12px] px-3.5 py-2.5 flex items-center gap-2 text-[12.5px]"
+            className="glass-l2 rounded-[12px] px-3.5 py-2.5 flex items-center gap-2 text-fs-label"
             style={{
               background: "var(--status-warn-bg)",
               borderColor: "var(--status-warn-border)",
@@ -544,7 +544,7 @@ export default function TimestampConverterModule() {
           <div className="flex flex-col gap-1 min-w-[240px]">
             <div className="flex items-center gap-2">
               <span
-                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2 py-0.5 rounded-full"
+                className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2 py-0.5 rounded-full"
                 style={{
                   background: isPaused
                     ? "var(--status-warn-bg)"
@@ -574,7 +574,7 @@ export default function TimestampConverterModule() {
               </span>
               {liveDatePreview && (
                 <span
-                  className="font-mono-code text-[12.5px]"
+                  className="font-mono-code text-fs-label"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   {liveDatePreview}
@@ -585,13 +585,13 @@ export default function TimestampConverterModule() {
             <div className="flex items-baseline gap-2.5 flex-wrap">
               <span
                 aria-label={`当前${prefs.liveUnit === "ms" ? "毫秒" : "秒"}时间戳`}
-                className="font-mono-code text-[24px] font-semibold tracking-tight tabular-nums leading-tight"
+                className="font-mono-code text-fs-2xl font-semibold tracking-tight tabular-nums leading-tight"
                 style={{ color: "var(--text-primary)" }}
               >
                 {liveTimestampStr}
               </span>
               <span
-                className="text-[11.5px] font-mono-code px-1.5 py-0.5 rounded"
+                className="text-fs-caption font-mono-code px-1.5 py-0.5 rounded"
                 style={{
                   background: "var(--control-bg)",
                   color: "var(--text-tertiary)",
@@ -633,7 +633,7 @@ export default function TimestampConverterModule() {
               type="button"
               aria-pressed={isPaused}
               onClick={() => setIsPaused((p) => !p)}
-              className={`glass-btn !h-9 ${isPaused ? "glass-btn-active" : ""}`}
+              className={`glass-btn !min-h-9 ${isPaused ? "glass-btn-active" : ""}`}
             >
               {isPaused ? <Play size={13.5} /> : <Pause size={13.5} />}
               <span>{isPaused ? "继续" : "暂停"}</span>
@@ -644,7 +644,7 @@ export default function TimestampConverterModule() {
               onClick={() =>
                 void handleCopy("live", liveTimestampStr, "当前时间戳")
               }
-              className="glass-btn glass-btn-primary !h-9"
+              className="glass-btn glass-btn-primary !min-h-9"
             >
               {copiedKey === "live" ? <Check size={14} /> : <Copy size={14} />}
               <span>{copiedKey === "live" ? "已复制" : "复制"}</span>
@@ -684,7 +684,7 @@ export default function TimestampConverterModule() {
                   <Clock size={14.5} />
                 </span>
                 <h2
-                  className="text-[14.5px] font-semibold m-0"
+                  className="text-fs-md font-semibold m-0"
                   style={{ color: "var(--text-primary)" }}
                 >
                   时间戳 → 日期字符串
@@ -703,7 +703,7 @@ export default function TimestampConverterModule() {
                     data-active={prefs.dateFormat === opt.value}
                     aria-pressed={prefs.dateFormat === opt.value}
                     onClick={() => updatePrefs({ dateFormat: opt.value })}
-                    className="glass-segment-item !px-2.5 !text-[11.5px]"
+                    className="glass-segment-item !px-2.5 !text-fs-caption"
                   >
                     {opt.label}
                   </button>
@@ -722,7 +722,7 @@ export default function TimestampConverterModule() {
                     aria-label="输入 Unix 时间戳"
                     placeholder="输入或粘贴秒 / 毫秒时间戳，如 1735560000"
                     spellCheck={false}
-                    className="glass-input font-mono-code w-full !h-10 !pr-8 !text-[13.5px]"
+                    className="glass-input font-mono-code w-full !min-h-10 !pr-8 !text-fs-body-lg"
                   />
                   {tsInput && (
                     <button
@@ -740,7 +740,7 @@ export default function TimestampConverterModule() {
                 <button
                   type="button"
                   onClick={handleFillCurrentTimestamp}
-                  className="glass-btn !h-10 shrink-0"
+                  className="glass-btn !min-h-10 shrink-0"
                   title="填入当前系统时间戳"
                 >
                   <Sparkles size={13.5} style={{ color: "var(--accent)" }} />
@@ -749,7 +749,7 @@ export default function TimestampConverterModule() {
               </div>
 
               {/* Auto-detected unit indicator */}
-              <div className="min-h-[20px] flex items-center justify-between gap-2 text-[11.5px]">
+              <div className="min-h-[20px] flex items-center justify-between gap-2 text-fs-caption">
                 {tsResult?.detectedInputUnit ? (
                   <span
                     role="status"
@@ -798,7 +798,7 @@ export default function TimestampConverterModule() {
             >
               {!tsInput.trim() ? (
                 <span
-                  className="text-[13px]"
+                  className="text-fs-body"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   输入时间戳后实时显示转换后的日期字符串
@@ -807,13 +807,13 @@ export default function TimestampConverterModule() {
                 <>
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-[11px] mb-0.5"
+                      className="text-fs-sm mb-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       转换结果（{prefs.timezone}）
                     </div>
                     <div
-                      className="font-mono-code text-[16px] font-semibold break-all select-text"
+                      className="font-mono-code text-fs-xl font-semibold break-all select-text"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {tsResult.output}
@@ -842,7 +842,7 @@ export default function TimestampConverterModule() {
                 <div
                   role="alert"
                   aria-live="assertive"
-                  className="flex items-center gap-2 text-[13px]"
+                  className="flex items-center gap-2 text-fs-body"
                   style={{ color: "var(--status-error-text)" }}
                 >
                   <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -850,7 +850,7 @@ export default function TimestampConverterModule() {
                 </div>
               ) : (
                 <span
-                  className="text-[13px]"
+                  className="text-fs-body"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   正在转换…
@@ -874,7 +874,7 @@ export default function TimestampConverterModule() {
                   <ArrowLeftRight size={14.5} />
                 </span>
                 <h2
-                  className="text-[14.5px] font-semibold m-0"
+                  className="text-fs-md font-semibold m-0"
                   style={{ color: "var(--text-primary)" }}
                 >
                   日期字符串 → 时间戳
@@ -882,7 +882,7 @@ export default function TimestampConverterModule() {
               </div>
 
               <span
-                className="text-[11.5px] px-2 py-0.5 rounded-full"
+                className="text-fs-caption px-2 py-0.5 rounded-full"
                 style={{
                   background: "var(--control-bg)",
                   color: "var(--text-secondary)",
@@ -903,7 +903,7 @@ export default function TimestampConverterModule() {
                     aria-label="输入日期字符串"
                     placeholder="yyyy-MM-dd HH:mm:ss（支持斜杠、仅日期与 ISO 8601）"
                     spellCheck={false}
-                    className="glass-input font-mono-code w-full !h-10 !pr-8 !text-[13.5px]"
+                    className="glass-input font-mono-code w-full !min-h-10 !pr-8 !text-fs-body-lg"
                   />
                   {dateInput && (
                     <button
@@ -921,7 +921,7 @@ export default function TimestampConverterModule() {
                 <button
                   type="button"
                   onClick={() => void handleFillCurrentDate()}
-                  className="glass-btn !h-10 shrink-0"
+                  className="glass-btn !min-h-10 shrink-0"
                   title="按当前选定时区填入当前日期时间"
                 >
                   <Sparkles size={13.5} style={{ color: "var(--accent)" }} />
@@ -929,7 +929,7 @@ export default function TimestampConverterModule() {
                 </button>
               </div>
 
-              <div className="min-h-[20px] flex items-center justify-between gap-2 text-[11.5px]">
+              <div className="min-h-[20px] flex items-center justify-between gap-2 text-fs-caption">
                 <span style={{ color: "var(--text-tertiary)" }}>
                   按所选时区解析；若含 ISO 8601 偏移（如 Z / +09:00）以输入为准
                 </span>
@@ -954,7 +954,7 @@ export default function TimestampConverterModule() {
               {!dateInput.trim() ? (
                 <div className="flex items-center justify-between gap-2 w-full">
                   <span
-                    className="text-[13px]"
+                    className="text-fs-body"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     输入日期字符串后实时输出时间戳
@@ -980,7 +980,7 @@ export default function TimestampConverterModule() {
                 <>
                   <div className="min-w-0 flex-1">
                     <div
-                      className="text-[11px] mb-0.5 flex items-center gap-1.5"
+                      className="text-fs-sm mb-0.5 flex items-center gap-1.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       <span>转换结果</span>
@@ -995,7 +995,7 @@ export default function TimestampConverterModule() {
                       </span>
                     </div>
                     <div
-                      className="font-mono-code text-[16px] font-semibold break-all select-text tabular-nums"
+                      className="font-mono-code text-fs-xl font-semibold break-all select-text tabular-nums"
                       style={{ color: "var(--text-primary)" }}
                     >
                       {dateResult.output}
@@ -1049,7 +1049,7 @@ export default function TimestampConverterModule() {
                 <div
                   role="alert"
                   aria-live="assertive"
-                  className="flex items-center gap-2 text-[13px]"
+                  className="flex items-center gap-2 text-fs-body"
                   style={{ color: "var(--status-error-text)" }}
                 >
                   <AlertCircle size={15} className="shrink-0" aria-hidden="true" />
@@ -1057,7 +1057,7 @@ export default function TimestampConverterModule() {
                 </div>
               ) : (
                 <span
-                  className="text-[13px]"
+                  className="text-fs-body"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   正在转换…
@@ -1098,13 +1098,13 @@ export default function TimestampConverterModule() {
                 aria-hidden="true"
               />
               <span
-                className="text-[13.5px] font-medium"
+                className="text-fs-body-lg font-medium"
                 style={{ color: "var(--text-primary)" }}
               >
                 批量转换（按行分隔）
               </span>
               <span
-                className="text-[12px] truncate hidden sm:inline"
+                className="text-fs-sub truncate hidden sm:inline"
                 style={{ color: "var(--text-tertiary)" }}
               >
                 支持混合粘贴时间戳与日期，逐行自动识别与单行容错
@@ -1115,7 +1115,7 @@ export default function TimestampConverterModule() {
               <div
                 role="status"
                 aria-live="polite"
-                className="flex items-center gap-2 text-[11.5px] shrink-0"
+                className="flex items-center gap-2 text-fs-caption shrink-0"
               >
                 <span
                   className="px-2 py-0.5 rounded-full"
@@ -1159,7 +1159,7 @@ export default function TimestampConverterModule() {
                       data-active={prefs.batchOutputUnit === "ms"}
                       aria-pressed={prefs.batchOutputUnit === "ms"}
                       onClick={() => updatePrefs({ batchOutputUnit: "ms" })}
-                      className="glass-segment-item !text-[11.5px]"
+                      className="glass-segment-item !text-fs-caption"
                     >
                       日期→毫秒 (ms)
                     </button>
@@ -1168,7 +1168,7 @@ export default function TimestampConverterModule() {
                       data-active={prefs.batchOutputUnit === "s"}
                       aria-pressed={prefs.batchOutputUnit === "s"}
                       onClick={() => updatePrefs({ batchOutputUnit: "s" })}
-                      className="glass-segment-item !text-[11.5px]"
+                      className="glass-segment-item !text-fs-caption"
                     >
                       日期→秒 (s)
                     </button>
@@ -1184,7 +1184,7 @@ export default function TimestampConverterModule() {
                       data-active={prefs.batchViewMode === "paired"}
                       aria-pressed={prefs.batchViewMode === "paired"}
                       onClick={() => updatePrefs({ batchViewMode: "paired" })}
-                      className="glass-segment-item !text-[11.5px]"
+                      className="glass-segment-item !text-fs-caption"
                     >
                       原文 → 结果
                     </button>
@@ -1195,7 +1195,7 @@ export default function TimestampConverterModule() {
                       onClick={() =>
                         updatePrefs({ batchViewMode: "outputOnly" })
                       }
-                      className="glass-segment-item !text-[11.5px]"
+                      className="glass-segment-item !text-fs-caption"
                     >
                       仅结果
                     </button>
@@ -1239,7 +1239,7 @@ export default function TimestampConverterModule() {
                 <div
                   role="status"
                   aria-live="polite"
-                  className="rounded-[10px] px-3 py-2 flex items-center gap-2 text-[12px]"
+                  className="rounded-[10px] px-3 py-2 flex items-center gap-2 text-fs-sub"
                   style={{
                     background: "var(--status-warn-bg)",
                     border: "1px solid var(--status-warn-border)",
@@ -1258,13 +1258,13 @@ export default function TimestampConverterModule() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="glass-l3 p-2.5 flex flex-col">
                   <div
-                    className="text-[11.5px] font-medium px-1 pb-2 flex items-center justify-between"
+                    className="text-fs-caption font-medium px-1 pb-2 flex items-center justify-between"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <span>输入（每行一条）</span>
                     {batchTotalLines > 0 && (
                       <span
-                        className="font-mono-code text-[11px]"
+                        className="font-mono-code text-fs-sm"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         {batchTotalLines} 行
@@ -1278,19 +1278,19 @@ export default function TimestampConverterModule() {
                     placeholder={`1735560000\n1735560000000\n2024-12-30 20:00:00\n2026-12-30T14:00:00Z`}
                     spellCheck={false}
                     rows={8}
-                    className="glass-input font-mono-code w-full !h-auto min-h-[210px] max-h-[360px] !py-2.5 !text-[12.5px] leading-relaxed resize-y"
+                    className="glass-input font-mono-code w-full !h-auto min-h-[210px] max-h-[360px] !py-2.5 !text-fs-label leading-relaxed resize-y"
                   />
                 </div>
 
                 <div className="glass-l3 p-2.5 flex flex-col">
                   <div
-                    className="text-[11.5px] font-medium px-1 pb-2 flex items-center justify-between"
+                    className="text-fs-caption font-medium px-1 pb-2 flex items-center justify-between"
                     style={{ color: "var(--text-secondary)" }}
                   >
                     <span>转换结果</span>
                     {batchResult && (
                       <span
-                        className="font-mono-code text-[11px]"
+                        className="font-mono-code text-fs-sm"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         成功 {batchResult.successCount} · 失败{" "}
@@ -1307,7 +1307,7 @@ export default function TimestampConverterModule() {
                   >
                     {!batchResult || batchResult.items.length === 0 ? (
                       <div
-                        className="flex-1 flex items-center justify-center text-[12.5px] py-12"
+                        className="flex-1 flex items-center justify-center text-fs-label py-12"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         在左侧按行粘贴时间戳或日期后实时展示结果
@@ -1320,7 +1320,7 @@ export default function TimestampConverterModule() {
                           return (
                             <div
                               key={item.index}
-                              className="px-2 py-1 rounded-[7px] flex items-center gap-2 text-[11.5px]"
+                              className="px-2 py-1 rounded-[7px] flex items-center gap-2 text-fs-caption"
                               style={{ color: "var(--text-tertiary)" }}
                             >
                               <span className="font-mono-code w-7 text-right shrink-0 opacity-60">
@@ -1336,7 +1336,7 @@ export default function TimestampConverterModule() {
                             <div
                               key={item.index}
                               role="alert"
-                              className="px-2 py-1.5 rounded-[7px] flex items-center justify-between gap-2 text-[12px]"
+                              className="px-2 py-1.5 rounded-[7px] flex items-center justify-between gap-2 text-fs-sub"
                               style={{
                                 background: "var(--status-error-bg)",
                                 border: "1px solid var(--status-error-border)",
@@ -1363,7 +1363,7 @@ export default function TimestampConverterModule() {
                                   格式无效
                                 </span>
                                 {item.errorMessage && (
-                                  <span className="truncate text-[11.5px] opacity-85">
+                                  <span className="truncate text-fs-caption opacity-85">
                                     （{item.errorMessage}）
                                   </span>
                                 )}
@@ -1384,11 +1384,11 @@ export default function TimestampConverterModule() {
                         return (
                           <div
                             key={item.index}
-                            className="group px-2 py-1.5 rounded-[7px] flex items-center justify-between gap-2 text-[12px] hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
+                            className="group px-2 py-1.5 rounded-[7px] flex items-center justify-between gap-2 text-fs-sub hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
                           >
                             <div className="flex items-center gap-2 min-w-0 flex-1">
                               <span
-                                className="font-mono-code w-7 text-right shrink-0 text-[11px]"
+                                className="font-mono-code w-7 text-right shrink-0 text-fs-sm"
                                 style={{ color: "var(--text-tertiary)" }}
                               >
                                 {item.index + 1}
@@ -1421,7 +1421,7 @@ export default function TimestampConverterModule() {
 
                             <div className="flex items-center gap-1.5 shrink-0">
                               <span
-                                className="text-[10.5px] font-mono-code px-1.5 py-0.5 rounded"
+                                className="text-fs-xs font-mono-code px-1.5 py-0.5 rounded"
                                 style={{
                                   background: "var(--control-bg-hover)",
                                   color: "var(--text-tertiary)",

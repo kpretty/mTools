@@ -27,9 +27,11 @@
 - **几何圆角**：导航卡片 `16px–20px`；工具主面板 `14px–16px`；按钮与输入框 `10px–12px`（胶囊型或大圆角矩形）。
 - **交互动效**：卡片 Hover 具备轻微上浮（`translateY(-2px)`）与顶部高光描边增强，过渡曲线 `150ms–220ms cubic-bezier(0.22, 1, 0.36, 1)`。
 - **主题模式**：默认跟随系统浅色/深色主题，顶部栏提供一键切换（`自动 / 浅色 / 深色`）。
-- **字体规范**：
-  - UI 界面：`-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif`
-  - 代码与数据区：`"SF Mono", "JetBrains Mono", Menlo, monospace`
+- **字体规范**（详见 [settings.md](./settings.md)）：
+  - **基准字号（用户手动 `px` 设置，无固定档位预设）**：通过全局设置面板自由输入 `8–48 px` 整数基准字号（默认 `14px`），写入根元素 CSS 变量 `--font-base-size`（并同步 `data-font-size`）。全站界面与代码区字号统一由 `--font-base-size` 按比例派生（`--fs-*` CSS 变量），**禁止组件内硬编码固定 `px` 字号**；CodeMirror 6 编辑器同步响应字号变化并重新测量视图。
+  - **字体样式（用户自选本机已安装字体，无内置预设枚举）**：通过纯本地 `shell_list_fonts` 命令枚举系统字体，支持分别选择界面字体（`--font-sans`）与代码/数据区字体（`--font-mono`，列表等宽字体优先并带「等宽」标记），未选择或已选字体缺失时自动使用以下默认系统回退栈：
+    - UI 界面默认回退栈：`-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif`
+    - 代码与数据区默认回退栈：`"SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace`
 
 ---
 
@@ -39,7 +41,7 @@
 
 - **左侧**：预留 macOS 交通灯安全区 + `返回导航首页` 图标按钮 + 已打开工具的轻量标签页（Tabs）。
 - **中部**：全局毛玻璃搜索框（支持 `Cmd/Ctrl + K` 随时唤起），按工具名称、描述与 `keywords` 实时模糊搜索，回车直达对应工具。
-- **右侧**：浅色/深色主题切换按钮与全局设置入口。
+- **右侧**：浅色/深色主题切换控件（`自动 / 浅色 / 深色`）与其右侧的**全局设置入口**（齿轮图标按钮，`aria-label="打开设置"`）。点击设置入口展开 L2 浮层毛玻璃设置面板（支持再次点击、点击遮罩与 `Esc` 关闭），采用可扩展分区结构，当前提供**字体**分区（基准 `px` 字号输入与 `−`/`+` 微调、可搜索的本机界面字体/代码字体选择器、实时预览与一键恢复默认）。
 
 ### 2.2 网页导航式首页
 

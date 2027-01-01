@@ -40,6 +40,7 @@ import {
 } from "@codemirror/language";
 import { json } from "@codemirror/lang-json";
 import { tags } from "@lezer/highlight";
+import { FONT_SETTINGS_CHANGE_EVENT } from "@/core/settings";
 
 export interface CodeEditorHandle {
   foldAll: () => void;
@@ -188,7 +189,25 @@ export const CodeEditor = forwardRef<CodeEditorHandle, CodeEditorProps>(
 
       viewRef.current = view;
 
+      const handleFontChange = () => {
+        requestAnimationFrame(() => {
+          viewRef.current?.requestMeasure();
+        });
+      };
+
+      window.addEventListener(FONT_SETTINGS_CHANGE_EVENT, handleFontChange);
+
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          viewRef.current?.requestMeasure();
+        });
+        resizeObserver.observe(containerRef.current);
+      }
+
       return () => {
+        window.removeEventListener(FONT_SETTINGS_CHANGE_EVENT, handleFontChange);
+        resizeObserver?.disconnect();
         view.destroy();
         viewRef.current = null;
       };

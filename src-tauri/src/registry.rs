@@ -1,3 +1,4 @@
+use crate::fonts::{list_installed_fonts, ShellListFontsResponse};
 use mtools_core::{IndentStyle, ToolMetadata, ToolModule};
 use tool_json_diff::{
     diff_json, format_side_json, FormatSingleJsonResponse, JsonDiffRequest, JsonDiffResponse,
@@ -40,6 +41,19 @@ pub fn list_tool_modules() -> Vec<ToolMetadata> {
         .into_iter()
         .map(|module| module.metadata())
         .collect()
+}
+
+// --- Shell Platform Commands ---
+
+#[tauri::command]
+pub async fn shell_list_fonts() -> ShellListFontsResponse {
+    match tauri::async_runtime::spawn_blocking(list_installed_fonts).await {
+        Ok(resp) => resp,
+        Err(err) => ShellListFontsResponse::failure(
+            "FONT_ENUMERATION_TASK_ERROR",
+            format!("后台字体读取任务执行失败: {err}"),
+        ),
+    }
 }
 
 // --- Module 1: tool-json-format ---

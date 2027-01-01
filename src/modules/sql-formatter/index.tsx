@@ -510,7 +510,7 @@ export default function SqlFormatterModule() {
     templates.find((t) => t.id === prefs.templateId) ?? templates[0];
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden p-3.5">
+    <div className="h-full w-full flex flex-col overflow-y-auto p-3.5">
       <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col gap-3">
         {/* Top Core Toolbar (PRD §2.1) */}
         <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap justify-between gap-2 shrink-0 relative z-20">
@@ -519,7 +519,7 @@ export default function SqlFormatterModule() {
             <div className="flex items-center gap-1.5">
               <label
                 htmlFor="sql-dialect-select"
-                className="text-[11.5px] font-medium shrink-0"
+                className="text-fs-caption font-medium shrink-0"
                 style={{ color: "var(--text-secondary)" }}
               >
                 方言
@@ -535,7 +535,7 @@ export default function SqlFormatterModule() {
                     void runValidate(sql, nextDialect);
                   }
                 }}
-                className="glass-input !h-7.5 !px-2.5 !text-[12.5px] cursor-pointer"
+                className="glass-input !min-h-7.5 !px-2.5 !text-fs-label cursor-pointer"
               >
                 {DIALECT_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -549,7 +549,7 @@ export default function SqlFormatterModule() {
             <div className="flex items-center gap-1.5">
               <label
                 htmlFor="sql-template-select"
-                className="text-[11.5px] font-medium shrink-0"
+                className="text-fs-caption font-medium shrink-0"
                 style={{ color: "var(--text-secondary)" }}
               >
                 模板
@@ -560,7 +560,7 @@ export default function SqlFormatterModule() {
                 title={activeTemplate?.description}
                 value={prefs.templateId}
                 onChange={(e) => updatePrefs({ templateId: e.target.value })}
-                className="glass-input !h-7.5 !px-2.5 !text-[12.5px] cursor-pointer"
+                className="glass-input !min-h-7.5 !px-2.5 !text-fs-label cursor-pointer"
               >
                 {templates.map((tpl) => (
                   <option key={tpl.id} value={tpl.id}>
@@ -659,7 +659,7 @@ export default function SqlFormatterModule() {
                 aria-live="polite"
                 onClick={() => editorRef.current?.scrollToLine(primaryError.line)}
                 title="点击定位到错误行"
-                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full cursor-pointer border"
+                className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2.5 py-1 rounded-full cursor-pointer border"
                 style={{
                   background: "var(--status-error-bg)",
                   borderColor: "var(--status-error-border)",
@@ -676,7 +676,7 @@ export default function SqlFormatterModule() {
               <output
                 role="status"
                 aria-live="polite"
-                className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full border"
+                className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2.5 py-1 rounded-full border"
                 style={{
                   background: "var(--status-success-bg)",
                   borderColor: "var(--status-success-border)",
@@ -717,7 +717,7 @@ export default function SqlFormatterModule() {
             <div
               role="alert"
               aria-live="assertive"
-              className="rounded-[10px] px-3 py-1.5 flex items-center justify-between gap-2 text-[12px] shrink-0"
+              className="rounded-[10px] px-3 py-1.5 flex items-center justify-between gap-2 text-fs-sub shrink-0"
               style={{
                 background: "var(--status-error-bg)",
                 border: "1px solid var(--status-error-border)",
@@ -736,7 +736,7 @@ export default function SqlFormatterModule() {
                 <button
                   type="button"
                   onClick={() => editorRef.current?.scrollToLine(primaryError.line)}
-                  className="text-[11.5px] font-medium px-2 py-0.5 rounded-md border-none cursor-pointer shrink-0"
+                  className="text-fs-caption font-medium px-2 py-0.5 rounded-md border-none cursor-pointer shrink-0"
                   style={{
                     background: "rgba(255, 255, 255, 0.28)",
                     color: "inherit",
@@ -752,13 +752,13 @@ export default function SqlFormatterModule() {
           <div className="flex items-center justify-between gap-2 px-0.5 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <h2
-                className="m-0 text-[12.5px] font-semibold"
+                className="m-0 text-fs-label font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 SQL 编辑区
               </h2>
               <span
-                className="text-[11px] px-2 py-0.5 rounded-full"
+                className="text-fs-sm px-2 py-0.5 rounded-full"
                 style={{
                   background: "var(--control-bg)",
                   color: "var(--text-tertiary)",
@@ -771,7 +771,7 @@ export default function SqlFormatterModule() {
             <div className="flex items-center gap-2 shrink-0">
               {sql.length > 0 && (
                 <span
-                  className="text-[11.5px] font-mono-code hidden sm:inline"
+                  className="text-fs-caption font-mono-code hidden sm:inline"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   {lineCount} 行 · {formatByteSize(byteLength)}
@@ -783,7 +783,7 @@ export default function SqlFormatterModule() {
                   type="button"
                   onClick={() => editorRef.current?.foldAll()}
                   disabled={!sql.trim()}
-                  className="glass-btn !h-6.5 !px-2 !text-[11.5px]"
+                  className="glass-btn !min-h-6.5 !px-2 !text-fs-caption"
                   title="折叠所有嵌套子查询块"
                 >
                   <ChevronsDownUp size={12.5} />
@@ -793,7 +793,7 @@ export default function SqlFormatterModule() {
                   type="button"
                   onClick={() => editorRef.current?.unfoldAll()}
                   disabled={!sql.trim()}
-                  className="glass-btn !h-6.5 !px-2 !text-[11.5px]"
+                  className="glass-btn !min-h-6.5 !px-2 !text-fs-caption"
                   title="展开全部已折叠的子查询块"
                 >
                   <ChevronsUpDown size={12.5} />

@@ -1,3 +1,4 @@
+mod fonts;
 mod menu;
 mod registry;
 mod window;
@@ -13,6 +14,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             registry::list_tool_modules,
+            registry::shell_list_fonts,
             registry::json_format,
             registry::json_query_path,
             registry::json_suggest_path,

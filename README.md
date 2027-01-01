@@ -9,6 +9,7 @@
 - **导航式工作台**：打开即见清晰分类的功能入口卡片，支持快捷键全局搜索（`Cmd/Ctrl + K`）、收藏置顶与快速切换。
 - **独立模块化架构**：前后端均按功能拆分独立模块（Rust Cargo Workspace 独立 Crate + 前端自动注册模块），新增或迭代工具无需修改核心框架或其他工具代码。
 - **Apple 透明毛玻璃美学**：深度适配 macOS 液态玻璃 / 透明毛玻璃质感（原生窗口 Vibrancy + 多层半透明玻璃材质 + 细腻高光描边），完整支持浅色与深色模式。
+- **全局设置（自由字号 + 本机字体）**：顶部栏内置 L2 毛玻璃设置面板，支持用户自由输入基准字号（`8–48 px`，基于 CSS 变量全局按比例派生并同步刷新 CodeMirror 6 编辑器，无预设档位）以及从本机已安装字体中分别选择界面字体与代码字体（等宽优先、实时预览、无闪烁持久化与缺失字体自动回退）。
 - **纯本地高性能处理**：所有解析、筛选与对比计算均在 Rust 本地执行，无需联网，兼顾大文本性能与数据隐私安全。
 
 ### 内置功能模块
@@ -63,7 +64,7 @@ mtools/
 ├── README.md
 ├── docs/
 │   ├── README.md                     # 文档规范、总索引与模块状态表
-│   ├── platform/                     # 平台基座规范（架构、毛玻璃视觉、非功能基线）
+│   ├── platform/                     # 平台基座规范（架构、毛玻璃视觉、全局设置、非功能基线）
 │   └── modules/                      # 独立功能模块 PRD（含 _template.md 模板）
 ├── Cargo.toml                        # Rust Workspace 根配置
 ├── crates/
@@ -79,17 +80,19 @@ mtools/
 │   └── src/
 │       ├── main.rs
 │       ├── lib.rs                    # 应用入口与 Tauri Command 挂载
+│       ├── fonts.rs                  # 纯本地系统已安装字体枚举（shell_list_fonts）
 │       ├── menu.rs                   # macOS 原生菜单栏与 About mTools 面板配置
-│       ├── registry.rs               # 集中汇总各工具 Crate 的命令与元信息
+│       ├── registry.rs               # 集中汇总各工具 Crate 与平台壳层的命令和元信息
 │       └── window.rs                 # macOS 透明毛玻璃窗口与应用图标初始化
 └── src/                              # 前端源码
     ├── main.tsx
     ├── App.tsx
     ├── styles/
-    │   └── glass-theme.css           # Apple 透明毛玻璃 Design Tokens（浅色/深色）
-    ├── shell/                        # 主壳层：导航首页、分类栏、全局搜索、标签页管理
+    │   └── glass-theme.css           # Apple 透明毛玻璃 Design Tokens（浅色/深色、全局字号派生变量）
+    ├── shell/                        # 主壳层：导航首页、分类栏、全局搜索、标签页、全局设置面板
     ├── core/
-    │   └── module-registry.ts        # 基于 import.meta.glob 的前端模块自动发现机制
+    │   ├── module-registry.ts        # 基于 import.meta.glob 的前端模块自动发现机制
+    │   └── settings.ts               # 全局字号/字体校验、样式应用、持久化与字体列表拉取
     └── modules/                      # 【前端功能模块目录】新增功能在此添加独立目录
         ├── json-formatter/           # 模块 1 前端实现（含 JsonPathInput 智能补全）
         │   ├── manifest.ts           # 模块元信息（ID、分类、图标、路由组件）
@@ -151,7 +154,7 @@ pnpm tauri build
 
 本项目采用**平台基座规范 + 独立功能模块文档**的同构组织标准，完整入口见 **[docs/README.md](./docs/README.md)**：
 
-- **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [非功能与质量基线](./docs/platform/nfr.md)
+- **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [全局设置（字体大小 / 字体样式）](./docs/platform/settings.md) · [非功能与质量基线](./docs/platform/nfr.md)
 - **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md) · [SQL 美化](./docs/modules/sql-formatter.md)
 - **新增功能模板**：[docs/modules/_template.md](./docs/modules/_template.md)
 
@@ -161,4 +164,4 @@ pnpm tauri build
 
 - **v0.1（已上线）**：搭建 Apple Liquid Glass 桌面主壳与自动发现模块架构，上线 `JSON 格式化与筛选` 及 `JSON 智能对比`。
 - **v0.2（已上线）**：上线 `时间戳转换` 模块（IANA 时区搜索与批量转换）与 `SQL 美化` 模块（Spark/Hive/Impala 多方言格式化、模板扩展、`sqlparser` 语法校验、子查询折叠与常驻查找替换）；优化 `JSON 格式化` 的 JSONPath 交互（回车生效 + 基于真实 JSON 数据的实时补全）；完善 macOS 原生应用图标、菜单栏与 About 面板体验。
-- **v0.3+（规划中）**：按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。
+- **v0.3（进行中）**：已上线全局设置（顶栏 L2 毛玻璃设置面板、手动 `8–48 px` 全局基准字号缩放与本机已安装界面/代码字体自由切换）；后续按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。

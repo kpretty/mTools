@@ -77,7 +77,7 @@ export function CommandPalette({
         onKeyDown={handleKeyDown}
       >
         <div
-          className="flex items-center gap-3 px-4 h-13 border-b"
+          className="flex items-center gap-3 px-4 min-h-13 py-2 border-b"
           style={{ borderColor: "var(--glass-l1-hairline)" }}
         >
           <Search size={17} style={{ color: "var(--text-tertiary)" }} />
@@ -91,11 +91,11 @@ export function CommandPalette({
             autoComplete="off"
             spellCheck={false}
             placeholder="搜索工具名称、功能描述或关键词（如 jsonpath、diff）…"
-            className="flex-1 bg-transparent border-none outline-none text-[14.5px]"
+            className="flex-1 bg-transparent border-none outline-none text-fs-md"
             style={{ color: "var(--text-primary)" }}
           />
           <kbd
-            className="text-[11px] px-1.5 py-0.5 rounded-md font-medium"
+            className="text-fs-sm px-1.5 py-0.5 rounded-md font-medium"
             style={{
               background: "var(--control-bg)",
               border: "1px solid var(--control-border)",
@@ -109,7 +109,7 @@ export function CommandPalette({
         <div className="max-h-[340px] overflow-y-auto p-2">
           {results.length === 0 ? (
             <div
-              className="py-10 text-center text-[13px]"
+              className="py-10 text-center text-fs-body"
               style={{ color: "var(--text-tertiary)" }}
             >
               未找到匹配 “{query}” 的工具模块
@@ -149,13 +149,13 @@ export function CommandPalette({
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className="text-[13.5px] font-semibold truncate"
+                        className="text-fs-body-lg font-semibold truncate"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {mod.name}
                       </span>
                       <span
-                        className="text-[10.5px] px-1.5 py-0.5 rounded-full"
+                        className="text-fs-xs px-1.5 py-0.5 rounded-full"
                         style={{
                           background: "var(--control-bg)",
                           color: "var(--text-secondary)",
@@ -173,7 +173,7 @@ export function CommandPalette({
                       )}
                     </div>
                     <p
-                      className="text-[12px] truncate m-0 mt-0.5"
+                      className="text-fs-sub truncate m-0 mt-0.5"
                       style={{ color: "var(--text-secondary)" }}
                     >
                       {mod.description}

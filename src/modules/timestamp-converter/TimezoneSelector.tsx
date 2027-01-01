@@ -230,7 +230,7 @@ export function TimezoneSelector({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={`选择时区，当前为 ${selectedOption.label}`}
-        className={`glass-btn !h-9 !px-3 max-w-[280px] ${
+        className={`glass-btn !min-h-9 !px-3 max-w-[280px] ${
           open ? "glass-btn-active" : ""
         }`}
       >
@@ -240,7 +240,7 @@ export function TimezoneSelector({
           style={{ color: "var(--accent)" }}
           aria-hidden="true"
         />
-        <span className="truncate font-mono-code text-[12.5px]">
+        <span className="truncate font-mono-code text-fs-label">
           {selectedOption.label}
         </span>
         <ChevronDown
@@ -272,7 +272,7 @@ export function TimezoneSelector({
               onKeyDown={handleKeyDown}
               aria-label="搜索 IANA 时区"
               placeholder="搜索城市、地区或偏移（如 tokyo、+09）"
-              className="glass-input w-full !pl-8 !pr-7 !h-8 !text-[12.5px]"
+              className="glass-input w-full !pl-8 !pr-7 !min-h-8 !text-fs-label"
             />
             {query && (
               <button
@@ -296,7 +296,7 @@ export function TimezoneSelector({
           >
             {filteredResult.items.length === 0 ? (
               <div
-                className="py-6 text-center text-[12.5px]"
+                className="py-6 text-center text-fs-label"
                 style={{ color: "var(--text-tertiary)" }}
               >
                 未找到匹配的时区
@@ -316,7 +316,7 @@ export function TimezoneSelector({
                   <div key={opt.id}>
                     {showPinnedHeader && (
                       <div
-                        className="px-2.5 pt-1 pb-1 text-[10.5px] font-semibold tracking-wide"
+                        className="px-2.5 pt-1 pb-1 text-fs-xs font-semibold tracking-wide"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         常用时区
@@ -324,7 +324,7 @@ export function TimezoneSelector({
                     )}
                     {showAllHeader && (
                       <div
-                        className="px-2.5 pt-2 pb-1 text-[10.5px] font-semibold tracking-wide border-t mt-1"
+                        className="px-2.5 pt-2 pb-1 text-fs-xs font-semibold tracking-wide border-t mt-1"
                         style={{
                           color: "var(--text-tertiary)",
                           borderColor: "var(--glass-l1-hairline)",
@@ -352,12 +352,12 @@ export function TimezoneSelector({
                           : "var(--text-primary)",
                       }}
                     >
-                      <span className="truncate font-mono-code text-[12.5px]">
+                      <span className="truncate font-mono-code text-fs-label">
                         {opt.id}
                       </span>
                       <span className="flex items-center gap-1.5 shrink-0">
                         <span
-                          className="font-mono-code text-[11px] px-1.5 py-0.5 rounded"
+                          className="font-mono-code text-fs-sm px-1.5 py-0.5 rounded"
                           style={{
                             background: "var(--control-bg)",
                             color: "var(--text-secondary)",
@@ -375,7 +375,7 @@ export function TimezoneSelector({
           </div>
 
           <div
-            className="px-2 pt-1.5 border-t flex items-center justify-between text-[11px]"
+            className="px-2 pt-1.5 border-t flex items-center justify-between text-fs-sm"
             style={{
               borderColor: "var(--glass-l1-hairline)",
               color: "var(--text-tertiary)",

@@ -148,25 +148,25 @@ export function HomeDashboard({
         {/* Hero / Quick Header */}
         <section className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pt-1">
           <div>
-            <div className="inline-flex items-center gap-1.5 text-[11.5px] font-medium px-2.5 py-1 rounded-full mb-2.5 glass-l2">
+            <div className="inline-flex items-center gap-1.5 text-fs-caption font-medium px-2.5 py-1 rounded-full mb-2.5 glass-l2">
               <ShieldCheck size={13} style={{ color: "var(--accent)" }} />
               <span style={{ color: "var(--text-secondary)" }}>
                 100% 本地处理 · 数据不上传 · 离线可用
               </span>
             </div>
             <h1
-              className="text-[26px] font-semibold tracking-tight m-0"
+              className="text-fs-3xl font-semibold tracking-tight m-0"
               style={{ color: "var(--text-primary)" }}
             >
               mTools 开发工作台
             </h1>
             <p
-              className="text-[13.5px] m-0 mt-1"
+              className="text-fs-body-lg m-0 mt-1"
               style={{ color: "var(--text-secondary)" }}
             >
               即开即用的本地开发效率工具箱，点击卡片或按{" "}
               <kbd
-                className="px-1.5 py-0.5 rounded text-[11.5px] font-mono-code"
+                className="px-1.5 py-0.5 rounded text-fs-caption font-mono-code"
                 style={{
                   background: "var(--control-bg)",
                   border: "1px solid var(--control-border)",
@@ -181,17 +181,17 @@ export function HomeDashboard({
           <button
             type="button"
             onClick={onOpenSearch}
-            className="glass-l2 h-10 px-3.5 rounded-[12px] flex items-center gap-2.5 cursor-pointer text-left min-w-[260px] transition-transform hover:-translate-y-0.5"
+            className="glass-l2 min-h-10 py-2 px-3.5 rounded-[12px] flex items-center gap-2.5 cursor-pointer text-left min-w-0 sm:min-w-[260px] max-w-full transition-transform hover:-translate-y-0.5"
           >
             <Search size={15} style={{ color: "var(--text-tertiary)" }} />
             <span
-              className="flex-1 text-[13px]"
+              className="flex-1 text-fs-body"
               style={{ color: "var(--text-tertiary)" }}
             >
               快速搜索工具…
             </span>
             <kbd
-              className="text-[11px] px-1.5 py-0.5 rounded-md font-medium font-mono-code"
+              className="text-fs-sm px-1.5 py-0.5 rounded-md font-medium font-mono-code"
               style={{
                 background: "var(--control-bg)",
                 border: "1px solid var(--control-border)",
@@ -266,12 +266,12 @@ export function HomeDashboard({
             <section key={section.id} className="flex flex-col gap-3.5">
               <div className="flex items-center justify-between gap-2">
                 <h2
-                  className="text-[13px] font-semibold tracking-wide m-0 flex items-center gap-2"
+                  className="text-fs-body font-semibold tracking-wide m-0 flex items-center gap-2"
                   style={{ color: "var(--text-secondary)" }}
                 >
                   <span>{section.label}</span>
                   <span
-                    className="text-[11px] font-normal px-2 py-0.5 rounded-full"
+                    className="text-fs-sm font-normal px-2 py-0.5 rounded-full"
                     style={{
                       background: "var(--control-bg)",
                       color: "var(--text-tertiary)",
@@ -282,7 +282,7 @@ export function HomeDashboard({
                 </h2>
                 {section.subtitle && (
                   <span
-                    className="text-[12px]"
+                    className="text-fs-sub"
                     style={{ color: "var(--text-tertiary)" }}
                   >
                     {section.subtitle}
@@ -292,7 +292,7 @@ export function HomeDashboard({
 
               {section.items.length === 0 ? (
                 <div
-                  className="glass-l2 rounded-[16px] py-10 px-6 text-center text-[13px]"
+                  className="glass-l2 rounded-[16px] py-10 px-6 text-center text-fs-body"
                   style={{ color: "var(--text-tertiary)" }}
                 >
                   暂无收藏的工具，点击卡片右上角星标即可置顶常用工具。
@@ -340,7 +340,7 @@ export function HomeDashboard({
                           <div className="flex-1">
                             <div className="flex items-center gap-1.5">
                               <h3
-                                className="text-[15px] font-semibold m-0 tracking-tight"
+                                className="text-fs-lg font-semibold m-0 tracking-tight"
                                 style={{ color: "var(--text-primary)" }}
                               >
                                 {mod.name}
@@ -352,7 +352,7 @@ export function HomeDashboard({
                               />
                             </div>
                             <p
-                              className="text-[12.5px] leading-relaxed m-0 mt-1.5"
+                              className="text-fs-label leading-relaxed m-0 mt-1.5"
                               style={{ color: "var(--text-secondary)" }}
                             >
                               {mod.description}
@@ -363,7 +363,7 @@ export function HomeDashboard({
                             <div className="flex items-center justify-between pt-1 w-full">
                               {hasMultipleCategories ? (
                                 <span
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                                  className="text-fs-sm font-medium px-2 py-0.5 rounded-full"
                                   style={{
                                     background: "var(--control-bg)",
                                     border: "1px solid var(--control-border)",
@@ -374,7 +374,7 @@ export function HomeDashboard({
                                 </span>
                               ) : (
                                 <span
-                                  className="text-[11px]"
+                                  className="text-fs-sm"
                                   style={{ color: "var(--text-tertiary)" }}
                                 >
                                   {isFav ? "已置顶" : "本地工具"}
@@ -382,7 +382,7 @@ export function HomeDashboard({
                               )}
                               {shortcutHint && (
                                 <kbd
-                                  className="text-[10.5px] px-1.5 py-0.5 rounded font-mono-code"
+                                  className="text-fs-xs px-1.5 py-0.5 rounded font-mono-code"
                                   style={{
                                     background: "var(--control-bg)",
                                     border: "1px solid var(--control-border)",

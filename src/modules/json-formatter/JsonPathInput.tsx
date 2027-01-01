@@ -469,7 +469,7 @@ export function JsonPathInput({
           autoComplete="off"
           spellCheck={false}
           placeholder="输入 JSONPath 并按 Enter 筛选，例如 $.store.book[*].author"
-          className="glass-input font-mono-code w-full !pl-8 !pr-7 !text-[12.5px]"
+          className="glass-input font-mono-code w-full !pl-8 !pr-7 !text-fs-label"
         />
 
         {showClear && (
@@ -529,14 +529,14 @@ export function JsonPathInput({
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <code
-                        className="font-mono-code text-[12.5px] font-medium truncate"
+                        className="font-mono-code text-fs-label font-medium truncate"
                         style={{ color: "var(--text-primary)" }}
                       >
                         {renderHighlightedLabel(item.label, queryToken)}
                       </code>
                       {item.kind === "recursiveKey" && (
                         <span
-                          className="text-[10px] px-1.5 py-0.2 rounded-full shrink-0"
+                          className="text-fs-2xs px-1.5 py-0.2 rounded-full shrink-0"
                           style={{
                             background: "var(--segment-track)",
                             color: "var(--text-tertiary)",
@@ -550,7 +550,7 @@ export function JsonPathInput({
                     <div className="flex items-center gap-2 shrink-0 max-w-[55%]">
                       {item.detail && (
                         <span
-                          className="font-mono-code text-[11px] truncate"
+                          className="font-mono-code text-fs-sm truncate"
                           style={{ color: "var(--text-tertiary)" }}
                         >
                           {item.detail}
@@ -558,7 +558,7 @@ export function JsonPathInput({
                       )}
                       {item.valueType && (
                         <span
-                          className="font-mono-code text-[10.5px] px-1.5 py-0.5 rounded-[6px] shrink-0"
+                          className="font-mono-code text-fs-xs px-1.5 py-0.5 rounded-[6px] shrink-0"
                           style={{
                             background: "var(--segment-track)",
                             color: typeColor,
@@ -574,7 +574,7 @@ export function JsonPathInput({
             </div>
 
             <div
-              className="px-3 py-1.5 flex items-center justify-between gap-2 text-[11px] border-t"
+              className="px-3 py-1.5 flex items-center justify-between gap-2 text-fs-sm border-t"
               style={{
                 borderColor: "var(--glass-l1-hairline)",
                 color: "var(--text-tertiary)",
@@ -600,7 +600,7 @@ export function JsonPathInput({
         type="button"
         onClick={handleExecute}
         disabled={!canSubmit}
-        className={`glass-btn !h-8 !text-[12px] ${
+        className={`glass-btn !min-h-8 !text-fs-sub ${
           isDirty && trimmedDraft ? "glass-btn-primary" : ""
         }`}
         title={

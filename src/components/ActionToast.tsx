@@ -30,7 +30,7 @@ export function ActionToast({ notice, onDismiss }: ActionToastProps) {
       className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-[min(560px,calc(100vw-32px))]"
     >
       <div
-        className="glass-l2 rounded-full pl-3.5 pr-2 py-1.5 flex items-center gap-2.5 text-[12.5px] shadow-lg"
+        className="glass-l2 rounded-full pl-3.5 pr-2 py-1.5 flex items-center gap-2.5 text-fs-label shadow-lg"
         style={{
           borderColor: isError
             ? "var(--status-error-border)"
@@ -73,7 +73,7 @@ export function ActionToast({ notice, onDismiss }: ActionToastProps) {
               notice.onAction?.();
               onDismiss();
             }}
-            className="glass-btn glass-btn-active !h-6.5 !px-2.5 !rounded-full !text-[12px] shrink-0"
+            className="glass-btn glass-btn-active !min-h-6.5 !px-2.5 !rounded-full !text-fs-sub shrink-0"
           >
             <RotateCcw size={12} />
             <span>{notice.actionLabel}</span>

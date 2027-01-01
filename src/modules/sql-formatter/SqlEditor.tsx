@@ -45,6 +45,7 @@ import {
   sqlParenScanField,
   sqlSubqueryFoldService,
 } from "./sqlSyntax";
+import { FONT_SETTINGS_CHANGE_EVENT } from "@/core/settings";
 
 export interface SqlEditorHandle {
   /** Replace entire document in a single isolated undoable CodeMirror transaction while preserving cursor/scroll. */
@@ -317,7 +318,25 @@ export const SqlEditor = forwardRef<SqlEditorHandle, SqlEditorProps>(
 
       viewRef.current = view;
 
+      const handleFontChange = () => {
+        requestAnimationFrame(() => {
+          viewRef.current?.requestMeasure();
+        });
+      };
+
+      window.addEventListener(FONT_SETTINGS_CHANGE_EVENT, handleFontChange);
+
+      let resizeObserver: ResizeObserver | null = null;
+      if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          viewRef.current?.requestMeasure();
+        });
+        resizeObserver.observe(containerRef.current);
+      }
+
       return () => {
+        window.removeEventListener(FONT_SETTINGS_CHANGE_EVENT, handleFontChange);
+        resizeObserver?.disconnect();
         view.destroy();
         viewRef.current = null;
       };

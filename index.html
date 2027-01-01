@@ -4,6 +4,57 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>mTools</title>
+    <script>
+      (function () {
+        var DEFAULT_SIZE = 14;
+        var MIN_SIZE = 8;
+        var MAX_SIZE = 48;
+        var DEFAULT_SANS =
+          '-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif';
+        var DEFAULT_MONO =
+          '"SF Mono", "JetBrains Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace';
+        function readShell(key) {
+          try {
+            var raw = window.localStorage.getItem("mtools:shell:" + key);
+            return raw ? JSON.parse(raw) : undefined;
+          } catch (_) {
+            return undefined;
+          }
+        }
+        function cleanFont(val) {
+          if (typeof val !== "string") return "";
+          return val.replace(/[\u0000-\u001f\u007f]/g, "").trim();
+        }
+        function formatFont(name, fallback) {
+          if (!name) return fallback;
+          var escaped = name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+          return '"' + escaped + '", ' + fallback;
+        }
+        try {
+          var rawSize = readShell("fontSize");
+          var size =
+            typeof rawSize === "number" &&
+            Number.isInteger(rawSize) &&
+            rawSize >= MIN_SIZE &&
+            rawSize <= MAX_SIZE
+              ? rawSize
+              : DEFAULT_SIZE;
+          var uiFont = cleanFont(readShell("uiFontFamily"));
+          var codeFont = cleanFont(readShell("codeFontFamily"));
+          var root = document.documentElement;
+          root.style.setProperty("--font-base-size", size + "px");
+          root.setAttribute("data-font-size", String(size));
+          root.style.setProperty("--font-sans", formatFont(uiFont, DEFAULT_SANS));
+          root.style.setProperty("--font-mono", formatFont(codeFont, DEFAULT_MONO));
+          root.setAttribute(
+            "data-font-style",
+            uiFont || codeFont ? "custom" : "default",
+          );
+        } catch (_) {
+          // Fall back cleanly to stylesheet defaults
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -558,7 +558,7 @@ export default function JsonFormatterModule() {
   const activeAlertText = formatErrorText ?? queryErrorText;
 
   return (
-    <div className="h-full w-full flex flex-col overflow-hidden p-3.5">
+    <div className="h-full w-full flex flex-col overflow-y-auto p-3.5">
       <div className="flex-1 min-h-0 w-full max-w-[1600px] mx-auto flex flex-col gap-3">
         {/* Top Transformation & Options Toolbar (UX-002, UX-006, UX-014) */}
         <div className="glass-l2 rounded-[14px] px-3 py-2 flex items-center flex-wrap gap-2 shrink-0 relative z-30">
@@ -670,13 +670,13 @@ export default function JsonFormatterModule() {
                 <label className="flex items-start justify-between gap-3 cursor-pointer">
                   <div className="flex flex-col">
                     <span
-                      className="text-[12.5px] font-medium"
+                      className="text-fs-label font-medium"
                       style={{ color: "var(--text-primary)" }}
                     >
                       粘贴自动格式化
                     </span>
                     <span
-                      className="text-[11px] mt-0.5"
+                      className="text-fs-sm mt-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       粘贴 JSON 后自动美化为当前缩进格式
@@ -695,13 +695,13 @@ export default function JsonFormatterModule() {
                 <label className="flex items-start justify-between gap-3 cursor-pointer">
                   <div className="flex flex-col">
                     <span
-                      className="text-[12.5px] font-medium"
+                      className="text-fs-label font-medium"
                       style={{ color: "var(--text-primary)" }}
                     >
                       单条结果直接输出
                     </span>
                     <span
-                      className="text-[11px] mt-0.5"
+                      className="text-fs-sm mt-0.5"
                       style={{ color: "var(--text-tertiary)" }}
                     >
                       JSONPath 仅命中 1 项时去除外层数组，如 ["a"] → "a"
@@ -725,7 +725,7 @@ export default function JsonFormatterModule() {
           <div className="flex items-center flex-wrap justify-between gap-2 px-0.5 shrink-0">
             <div className="flex items-center gap-2 min-w-0">
               <h2
-                className="m-0 text-[13px] font-semibold"
+                className="m-0 text-fs-body font-semibold"
                 style={{ color: "var(--text-primary)" }}
               >
                 {isFilterViewActive ? "JSONPath 筛选结果" : "JSON 文档"}
@@ -735,7 +735,7 @@ export default function JsonFormatterModule() {
                 <button
                   type="button"
                   onClick={handleExitFilterView}
-                  className="glass-btn glass-btn-active !h-6.5 !px-2.5 !text-[11.5px] !rounded-full"
+                  className="glass-btn glass-btn-active !min-h-6.5 !px-2.5 !text-fs-caption !rounded-full"
                   title="清空筛选表达式并返回完整 JSON 编辑"
                 >
                   <ArrowLeft size={12} />
@@ -748,7 +748,7 @@ export default function JsonFormatterModule() {
                 <output
                   role="status"
                   aria-live="polite"
-                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                  className="text-fs-sm font-medium px-2 py-0.5 rounded-full"
                   style={{
                     background:
                       matchCount > 0
@@ -764,7 +764,7 @@ export default function JsonFormatterModule() {
                 </output>
               ) : trimmedAppliedPath && queryError ? (
                 <span
-                  className="text-[11px] font-medium px-2 py-0.5 rounded-full"
+                  className="text-fs-sm font-medium px-2 py-0.5 rounded-full"
                   style={{
                     background: "var(--status-error-bg)",
                     color: "var(--status-error-text)",
@@ -775,7 +775,7 @@ export default function JsonFormatterModule() {
               ) : input.trim() ? (
                 <span
                   role="status"
-                  className="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                  className="text-fs-sm px-2 py-0.5 rounded-full font-medium"
                   style={{
                     background: formatError
                       ? "var(--status-error-bg)"
@@ -791,7 +791,7 @@ export default function JsonFormatterModule() {
 
               {hasPendingPathChange && (trimmedDraftPath || trimmedAppliedPath) && !formatError && input.trim() && (
                 <span
-                  className="text-[11px] px-2 py-0.5 rounded-full font-medium"
+                  className="text-fs-sm px-2 py-0.5 rounded-full font-medium"
                   style={{
                     background: "var(--accent-soft)",
                     color: "var(--accent)",
@@ -807,7 +807,7 @@ export default function JsonFormatterModule() {
               <button
                 type="button"
                 onClick={() => handleLoadSample()}
-                className="glass-btn !h-7.5 !text-[12px]"
+                className="glass-btn !min-h-7.5 !text-fs-sub"
                 title="载入包含 19 位长整型 ID 与嵌套数组的示例数据"
               >
                 <FileCode2 size={13} />
@@ -818,7 +818,7 @@ export default function JsonFormatterModule() {
                 type="button"
                 onClick={handleClear}
                 disabled={!input && !jsonPath && !appliedJsonPath}
-                className="glass-btn !h-7.5 !text-[12px]"
+                className="glass-btn !min-h-7.5 !text-fs-sub"
                 title="清空文档与筛选（支持撤销）"
               >
                 <Trash2 size={13} />
@@ -835,7 +835,7 @@ export default function JsonFormatterModule() {
                   type="button"
                   onClick={handleUnfoldAll}
                   disabled={!input.trim()}
-                  className="glass-segment-item !h-6 !px-2"
+                  className="glass-segment-item !min-h-6 !px-2"
                   title="展开全部折叠节点"
                   aria-label="展开全部折叠节点"
                 >
@@ -845,7 +845,7 @@ export default function JsonFormatterModule() {
                   type="button"
                   onClick={handleFoldAll}
                   disabled={!input.trim()}
-                  className="glass-segment-item !h-6 !px-2"
+                  className="glass-segment-item !min-h-6 !px-2"
                   title="折叠全部节点"
                   aria-label="折叠全部节点"
                 >
@@ -857,7 +857,7 @@ export default function JsonFormatterModule() {
                 type="button"
                 onClick={() => void handleCopyOutput()}
                 disabled={!activeCopyText}
-                className={`glass-btn !h-7.5 !text-[12px] ${
+                className={`glass-btn !min-h-7.5 !text-fs-sub ${
                   copied ? "glass-btn-active" : ""
                 }`}
                 title="复制当前视图内容 (⌘⇧C)"
@@ -887,7 +887,7 @@ export default function JsonFormatterModule() {
               type="button"
               aria-pressed={prefs.unwrapSingle}
               onClick={() => handleToggleUnwrapSingle(!prefs.unwrapSingle)}
-              className={`glass-btn !h-8 !text-[12px] ${
+              className={`glass-btn !min-h-8 !text-fs-sub ${
                 prefs.unwrapSingle ? "glass-btn-active" : ""
               }`}
               title='单条结果直接输出：仅命中 1 项时去除外层数组，如 ["a"] → "a"'
@@ -902,7 +902,7 @@ export default function JsonFormatterModule() {
               aria-label="常用 JSONPath 语法示例"
               aria-expanded={cheatsheetOpen}
               aria-haspopup="dialog"
-              className={`glass-btn !h-8 !w-8 !px-0 ${
+              className={`glass-btn !min-h-8 !w-8 !px-0 ${
                 cheatsheetOpen ? "glass-btn-active" : ""
               }`}
               title="常用 JSONPath 语法示例"
@@ -920,7 +920,7 @@ export default function JsonFormatterModule() {
               >
                 <div className="flex items-center justify-between">
                   <span
-                    className="text-[12.5px] font-semibold"
+                    className="text-fs-label font-semibold"
                     style={{ color: "var(--text-primary)" }}
                   >
                     常用 JSONPath 语法速查（点击填入）
@@ -957,20 +957,20 @@ export default function JsonFormatterModule() {
                     >
                       <div className="flex items-center justify-between gap-2">
                         <code
-                          className="font-mono-code text-[12px] font-medium truncate"
+                          className="font-mono-code text-fs-sub font-medium truncate"
                           style={{ color: "var(--accent)" }}
                         >
                           {item.expression}
                         </code>
                         <span
-                          className="text-[11px] shrink-0"
+                          className="text-fs-sm shrink-0"
                           style={{ color: "var(--text-secondary)" }}
                         >
                           {item.label}
                         </span>
                       </div>
                       <div
-                        className="text-[11px] mt-0.5"
+                        className="text-fs-sm mt-0.5"
                         style={{ color: "var(--text-tertiary)" }}
                       >
                         {item.detail}
@@ -1024,7 +1024,7 @@ export default function JsonFormatterModule() {
               <div
                 role="alert"
                 aria-live="assertive"
-                className="absolute bottom-2.5 left-3 right-3 z-20 rounded-[11px] px-3 py-2 flex items-center gap-2 text-[12px] shadow-md backdrop-blur-md"
+                className="absolute bottom-2.5 left-3 right-3 z-20 rounded-[11px] px-3 py-2 flex items-center gap-2 text-fs-sub shadow-md backdrop-blur-md"
                 style={{
                   background: "var(--status-error-bg)",
                   border: "1px solid var(--status-error-border)",
@@ -1043,7 +1043,7 @@ export default function JsonFormatterModule() {
                   <button
                     type="button"
                     onClick={handleExitFilterView}
-                    className="glass-btn !h-6 !px-2 !text-[11px] shrink-0"
+                    className="glass-btn !min-h-6 !px-2 !text-fs-sm shrink-0"
                   >
                     返回完整文档
                   </button>
@@ -1053,7 +1053,7 @@ export default function JsonFormatterModule() {
           </div>
 
           {/* Row 4: Compact Footer Status Bar (UX-013.4, UX-014) */}
-          <div className="flex items-center justify-between gap-2 px-1 text-[11.5px] shrink-0">
+          <div className="flex items-center justify-between gap-2 px-1 text-fs-caption shrink-0">
             <div
               className="flex items-center gap-2 truncate"
               style={{ color: "var(--text-tertiary)" }}

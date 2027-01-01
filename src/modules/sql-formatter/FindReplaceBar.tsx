@@ -90,7 +90,7 @@ export function FindReplaceBar({
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
-            className="glass-input w-full !h-7.5 !pl-8 !pr-7 !text-[12.5px] font-mono-code"
+            className="glass-input w-full !min-h-7.5 !pl-8 !pr-7 !text-fs-label font-mono-code"
           />
           {hasQuery && (
             <button
@@ -110,7 +110,7 @@ export function FindReplaceBar({
         <output
           role="status"
           aria-live="polite"
-          className="text-[11.5px] font-mono-code px-2 py-0.5 rounded-md min-w-[54px] text-center shrink-0"
+          className="text-fs-caption font-mono-code px-2 py-0.5 rounded-md min-w-[54px] text-center shrink-0"
           style={{
             background: hasQuery
               ? hasMatches
@@ -135,7 +135,7 @@ export function FindReplaceBar({
             disabled={!hasMatches}
             aria-label="上一个匹配项"
             title="上一个匹配项 (Shift + Enter)"
-            className="glass-btn !h-7.5 !w-7.5 !px-0"
+            className="glass-btn !min-h-7.5 !w-7.5 !px-0"
           >
             <ChevronUp size={14} />
           </button>
@@ -145,7 +145,7 @@ export function FindReplaceBar({
             disabled={!hasMatches}
             aria-label="下一个匹配项"
             title="下一个匹配项 (Enter)"
-            className="glass-btn !h-7.5 !w-7.5 !px-0"
+            className="glass-btn !min-h-7.5 !w-7.5 !px-0"
           >
             <ChevronDown size={14} />
           </button>
@@ -158,12 +158,12 @@ export function FindReplaceBar({
           aria-label="区分大小写"
           title={caseSensitive ? "当前：区分大小写（点击关闭）" : "当前：不区分大小写（点击开启）"}
           onClick={onToggleCaseSensitive}
-          className={`glass-btn !h-7.5 !px-2 shrink-0 ${
+          className={`glass-btn !min-h-7.5 !px-2 shrink-0 ${
             caseSensitive ? "glass-btn-active" : ""
           }`}
         >
           <CaseSensitive size={14.5} />
-          <span className="hidden xl:inline text-[11.5px]">区分大小写</span>
+          <span className="hidden xl:inline text-fs-caption">区分大小写</span>
         </button>
       </div>
 
@@ -199,7 +199,7 @@ export function FindReplaceBar({
             spellCheck={false}
             autoCorrect="off"
             autoCapitalize="off"
-            className="glass-input w-full !h-7.5 !pl-8 !pr-7 !text-[12.5px] font-mono-code"
+            className="glass-input w-full !min-h-7.5 !pl-8 !pr-7 !text-fs-label font-mono-code"
           />
           {replaceText.length > 0 && (
             <button
@@ -219,7 +219,7 @@ export function FindReplaceBar({
           type="button"
           onClick={onReplaceCurrent}
           disabled={!hasMatches}
-          className="glass-btn !h-7.5 !px-2.5 shrink-0"
+          className="glass-btn !min-h-7.5 !px-2.5 shrink-0"
           title="替换当前高亮的匹配项 (支持 ⌘Z 撤销)"
         >
           <Replace size={13} />
@@ -230,7 +230,7 @@ export function FindReplaceBar({
           type="button"
           onClick={onReplaceAll}
           disabled={!hasMatches}
-          className="glass-btn !h-7.5 !px-2.5 shrink-0"
+          className="glass-btn !min-h-7.5 !px-2.5 shrink-0"
           title="一次性替换全部匹配项 (支持 ⌘Z 一键撤销)"
         >
           <ReplaceAll size={13} />

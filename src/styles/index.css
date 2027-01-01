@@ -1,2 +1,19 @@
 @import "tailwindcss";
 @import "./glass-theme.css";
+
+@theme inline {
+  --text-fs-2xs: var(--fs-2xs);
+  --text-fs-xs: var(--fs-xs);
+  --text-fs-sm: var(--fs-sm);
+  --text-fs-caption: var(--fs-caption);
+  --text-fs-sub: var(--fs-sub);
+  --text-fs-label: var(--fs-label);
+  --text-fs-body: var(--fs-body);
+  --text-fs-body-lg: var(--fs-body-lg);
+  --text-fs-base: var(--fs-base);
+  --text-fs-md: var(--fs-md);
+  --text-fs-lg: var(--fs-lg);
+  --text-fs-xl: var(--fs-xl);
+  --text-fs-2xl: var(--fs-2xl);
+  --text-fs-3xl: var(--fs-3xl);
+}
