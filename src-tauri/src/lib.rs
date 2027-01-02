@@ -28,6 +28,7 @@ pub fn run() {
             registry::sql_minify,
             registry::sql_toggle_keyword_case,
             registry::sql_validate,
+            registry::md5_hash,
         ])
         .run(tauri::generate_context!())
         .expect("error while running mTools desktop application");

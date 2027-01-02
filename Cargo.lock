@@ -1604,6 +1604,7 @@ dependencies = [
  "tauri-build",
  "tool-json-diff",
  "tool-json-format",
+ "tool-md5",
  "tool-sql-formatter",
  "tool-timestamp-converter",
  "window-vibrancy 0.6.0",
@@ -3304,6 +3305,15 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_json_path",
+]
+
+[[package]]
+name = "tool-md5"
+version = "0.2.0"
+dependencies = [
+ "mtools-core",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

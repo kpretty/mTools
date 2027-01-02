@@ -7,6 +7,7 @@ export type ToolIconName =
   | "git-compare"
   | "clock"
   | "database"
+  | "hash"
   | "code"
   | "sparkles"
   | "terminal";

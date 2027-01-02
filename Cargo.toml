@@ -6,6 +6,7 @@ members = [
     "crates/tools/tool-json-diff",
     "crates/tools/tool-timestamp-converter",
     "crates/tools/tool-sql-formatter",
+    "crates/tools/tool-md5",
     "src-tauri",
 ]
 
@@ -29,3 +30,4 @@ tool-json-format = { path = "crates/tools/tool-json-format" }
 tool-json-diff = { path = "crates/tools/tool-json-diff" }
 tool-timestamp-converter = { path = "crates/tools/tool-timestamp-converter" }
 tool-sql-formatter = { path = "crates/tools/tool-sql-formatter" }
+tool-md5 = { path = "crates/tools/tool-md5" }

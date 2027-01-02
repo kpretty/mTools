@@ -9,6 +9,7 @@ use tool_json_format::{
     JsonFormatTool, JsonPathQueryRequest, JsonPathQueryResponse, JsonPathSuggestRequest,
     JsonPathSuggestResponse,
 };
+use tool_md5::{compute_md5, Md5HashRequest, Md5HashResponse, Md5Tool};
 use tool_sql_formatter::{
     format_sql, list_templates as list_sql_templates, minify_sql, toggle_keyword_case,
     validate_sql, SqlFormatRequest, SqlFormatResponse, SqlFormatterTool, SqlKeywordCaseRequest,
@@ -32,6 +33,7 @@ pub fn registered_modules() -> Vec<Box<dyn ToolModule>> {
         Box::new(JsonDiffTool),
         Box::new(TimestampConverterTool),
         Box::new(SqlFormatterTool),
+        Box::new(Md5Tool),
     ]
 }
 
@@ -129,6 +131,16 @@ pub fn sql_validate(request: SqlValidateRequest) -> SqlValidateResponse {
     validate_sql(request)
 }
 
+// --- Module 5: tool-md5 ---
+
+#[tauri::command]
+pub async fn md5_hash(request: Md5HashRequest) -> Md5HashResponse {
+    match tauri::async_runtime::spawn_blocking(move || compute_md5(request)).await {
+        Ok(resp) => resp,
+        Err(err) => Md5HashResponse::internal_error(format!("后台 MD5 计算任务执行失败: {err}")),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -137,11 +149,12 @@ mod tests {
     #[test]
     fn registry_contains_unique_modules() {
         let modules = registered_modules();
-        assert_eq!(modules.len(), 4);
+        assert_eq!(modules.len(), 5);
         let ids: HashSet<&'static str> = modules.iter().map(|m| m.metadata().id).collect();
         assert!(ids.contains("json-formatter"));
         assert!(ids.contains("json-diff"));
         assert!(ids.contains("timestamp-converter"));
         assert!(ids.contains("sql-formatter"));
+        assert!(ids.contains("md5"));
     }
 }

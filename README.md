@@ -20,6 +20,7 @@
 | **JSON 智能对比** (`json-diff`) | JSON 工具 | 粘贴两段 JSON 进行类 **Git Diff** 颜色高亮对比（支持并排/行内视图、差异块跳转与折叠）。内置**不严格模式（默认，忽略 Key 顺序）**与**严格模式（校验 Key 顺序）**切换。 |
 | **时间戳转换** (`timestamp-converter`) | 时间转换 | 实时时间戳监控栏（秒/毫秒切换、暂停与复制）、全量 **IANA 时区**模糊搜索与夏令时支持、时间戳 ⇄ 日期双向自动识别转换，以及按行混合批量转换。 |
 | **SQL 美化** (`sql-formatter`) | SQL 工具 | 通用 SQL 原地美化与压缩，优先兼容 **Spark SQL / Hive SQL / Impala SQL**（反引号、`${dt}` 变量、`LATERAL VIEW`、`DISTRIBUTE BY`、`INSERT OVERWRITE` 等）；内置可扩展格式化模板（≤3 字段同行、WHERE ≤2 条件同行、`AS` 别名 Tab 对齐、多语句空行与注释保留）、`sqlparser` 粘贴自动语法校验、关键词专属大小写切换、子查询层级折叠、括号配对柔和高亮与常驻查找替换。 |
+| **MD5 计算** (`md5`) | 编码解码 | 纯本地实时 MD5 摘要计算，按 UTF-8 原文无裁剪计算，支持 **32 位小写（默认）/ 32 位大写 / 16 位小写 / 16 位大写** 4 种输出变体切换、粘贴即算与 150ms 防抖、大文本（>2MB）降级显式触发与 10MB 保护，并次要弱化展示可复制的 **MD5 的 MD5**（固定 32 位小写二次摘要）。 |
 
 ---
 
@@ -73,7 +74,8 @@ mtools/
 │       ├── tool-json-format/         # 模块 1：JSON 格式化、JSONPath 筛选与实时补全引擎
 │       ├── tool-json-diff/           # 模块 2：JSON 严格/不严格 Diff 引擎
 │       ├── tool-timestamp-converter/ # 模块 3：时间戳与 IANA 时区双向/批量转换引擎
-│       └── tool-sql-formatter/       # 模块 4：多方言 SQL 美化、模板、压缩与 sqlparser 校验引擎
+│       ├── tool-sql-formatter/       # 模块 4：多方言 SQL 美化、模板、压缩与 sqlparser 校验引擎
+│       └── tool-md5/                 # 模块 5：纯本地 MD5 与 MD5(MD5) 摘要计算引擎
 ├── src-tauri/                        # Tauri 壳工程（产物名 mTools）：毛玻璃、IPC、原生菜单
 │   ├── Cargo.toml
 │   ├── tauri.conf.json
@@ -105,11 +107,16 @@ mtools/
         │   ├── manifest.ts
         │   ├── index.tsx
         │   └── TimezoneSelector.tsx  # IANA 时区模糊搜索选择器
-        └── sql-formatter/            # 模块 4 前端实现（SQL 美化工作区）
+        ├── sql-formatter/            # 模块 4 前端实现（SQL 美化工作区）
+        │   ├── manifest.ts
+        │   ├── index.tsx
+        │   ├── SqlEditor.tsx         # CodeMirror 6 SQL 高亮、子查询折叠与括号配对组件
+        │   └── FindReplaceBar.tsx    # 常驻查找替换栏组件
+        └── md5/                      # 模块 5 前端实现（MD5 计算工作区）
             ├── manifest.ts
+            ├── api.ts
             ├── index.tsx
-            ├── SqlEditor.tsx         # CodeMirror 6 SQL 高亮、子查询折叠与括号配对组件
-            └── FindReplaceBar.tsx    # 常驻查找替换栏组件
+            └── VariantSelector.tsx   # L2 毛玻璃输出格式自定义下拉选择器
 ```
 
 ---
@@ -155,7 +162,7 @@ pnpm tauri build
 本项目采用**平台基座规范 + 独立功能模块文档**的同构组织标准，完整入口见 **[docs/README.md](./docs/README.md)**：
 
 - **平台基座规范**：[架构与模块化契约](./docs/platform/architecture.md) · [Apple 透明毛玻璃视觉规范](./docs/platform/design-system.md) · [全局设置（字体大小 / 字体样式）](./docs/platform/settings.md) · [非功能与质量基线](./docs/platform/nfr.md)
-- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md) · [SQL 美化](./docs/modules/sql-formatter.md)
+- **功能模块需求**：[JSON 格式化与筛选](./docs/modules/json-formatter.md) · [JSON 智能对比](./docs/modules/json-diff.md) · [时间戳转换](./docs/modules/timestamp-converter.md) · [SQL 美化](./docs/modules/sql-formatter.md) · [MD5 计算](./docs/modules/md5.md)
 - **新增功能模板**：[docs/modules/_template.md](./docs/modules/_template.md)
 
 ---
@@ -164,4 +171,4 @@ pnpm tauri build
 
 - **v0.1（已上线）**：搭建 Apple Liquid Glass 桌面主壳与自动发现模块架构，上线 `JSON 格式化与筛选` 及 `JSON 智能对比`。
 - **v0.2（已上线）**：上线 `时间戳转换` 模块（IANA 时区搜索与批量转换）与 `SQL 美化` 模块（Spark/Hive/Impala 多方言格式化、模板扩展、`sqlparser` 语法校验、子查询折叠与常驻查找替换）；优化 `JSON 格式化` 的 JSONPath 交互（回车生效 + 基于真实 JSON 数据的实时补全）；完善 macOS 原生应用图标、菜单栏与 About 面板体验。
-- **v0.3（进行中）**：已上线全局设置（顶栏 L2 毛玻璃设置面板、手动 `8–48 px` 全局基准字号缩放与本机已安装界面/代码字体自由切换）；后续按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。
+- **v0.3（进行中）**：已上线全局设置（顶栏 L2 毛玻璃设置面板、手动 `8–48 px` 全局基准字号缩放与本机已安装界面/代码字体自由切换）与 `MD5 计算` 模块（32/16 位大小写变体切换、自定义 L2 毛玻璃下拉选择器、粘贴即算与 `MD5(MD5)` 次要摘要）；后续按独立模块持续扩展编码/解码（Base64/URL/JWT）、正则测试、文本 Diff 等开发常用小工具。
